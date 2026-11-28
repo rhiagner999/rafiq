@@ -3770,6 +3770,7 @@ function weekBars(counts){
   const mx=Math.max(1,...counts);
   return '<div class="wbars">'+counts.map((a,i)=>{const d=new Date(Date.now()-(6-i)*864e5);return '<div class="wb"><div class="wbar" style="height:'+Math.max(4,a/mx*110)+'px"></div><div class="note">'+d.toLocaleDateString(L()==='ar'?'ar-EG':'en',{weekday:'short'})+'<br><b>'+nfmt(a)+'</b></div></div>';}).join('')+'</div>';
 }
+document.addEventListener('click',function(e){const k=e.target.closest&&e.target.closest('#bb-back');if(k){if(NAVPOS>1)history.back();else go('dashboard');}});
 let MLLAST=null;
 function mlRow(k,tp){return '<div class="ml-r" style="margin-bottom:12px"><div class="sm-row"><span>'+T(k).ic+' '+esc(T(k)[L()])+'</span><span>'+nfmt(tp[k])+'%</span></div><div class="bar ok"><i style="width:'+tp[k]+'%"></i></div></div>';}
 function masteryList(tp){
@@ -6141,6 +6142,7 @@ body.bb-open #bebo-panel{display:flex;animation:bbpop .25s ease}
 <style id="bebo-page-css">
 #bebo-panel video::-webkit-media-controls,#bebo-panel video::-webkit-media-controls-enclosure,#bebo-panel video::-webkit-media-controls-panel,#bebo-panel video::-webkit-media-controls-overlay-play-button,#bebo-panel video::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}#bebo-panel video{pointer-events:none}
 .ml .ml-more{display:none}.ml.all .ml-more{display:block}.ml-btn{width:100%;margin-top:4px}
+#bebo-panel .bb-body>*{flex-shrink:0!important}
 body.bb-pg #main{padding:0;max-width:none}
 body.bb-pg #bb-page{position:relative;height:calc(100dvh - var(--top-h,64px));min-height:420px;overflow:hidden}
 body.bb-pg #bebo-panel{position:absolute!important;inset:0!important;z-index:1!important;border:0!important;animation:none!important}
