@@ -1,0 +1,73 @@
+'use client';
+import { S, DB, save, lvlOf, dkey, mastered, weekKey, L, nfmt } from './store';
+import { getMeta, loadAllQuestionsP } from './datax';
+
+export function fmtDur(sec: number) {
+  sec = Math.max(0, Math.round(sec || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  if (h) return nfmt(h) + (L() === 'ar' ? 'س ' : 'h ') + nfmt(m) + (L() === 'ar' ? 'د' : 'm');
+  return nfmt(m) + (L() === 'ar' ? ' دقيقة' : ' min');
+}
+export function weekCounts() { const a = []; for (let k = 6; k >= 0; k--) { const d = new Date(Date.now() - k * 864e5); a.push((S.days[dkey(d)] || { a: 0 }).a || 0); } return a; }
+export async function topicPcts() {
+  const meta = await getMeta();
+  const all = await loadAllQuestionsP();
+  const o: any = {};
+  const seen = new Set(all.map((q) => q.tp));
+  seen.forEach((k) => {
+    const l = all.filter((q) => q.tp === k);
+    o[k] = l.length ? Math.round((100 * l.filter((q) => mastered(q.id)).length) / l.length) : 0;
+  });
+  return o;
+}
+export async function allMistakesCount() { const all = await loadAllQuestionsP(); return all.filter((q) => S.q[q.id] && S.q[q.id].ok === false).length; }
+export async function overallAll() {
+  const all = await loadAllQuestionsP();
+  return all.length ? Math.round((100 * all.filter((q) => mastered(q.id)).length) / all.length) : 0;
+}
+export async function buildProfile() {
+  const tpAll = await topicPcts();
+  const tp: any = {};
+  Object.keys(tpAll).forEach((k) => { if (tpAll[k] > 0) tp[k] = tpAll[k]; });
+  return {
+    name: S.name || 'Player', lvl: lvlOf(S.pts), pts: S.pts, ans: S.ans, cor: S.cor,
+    streak: S.streak || 0, secs: Math.round(S.secs || 0), mis: await allMistakesCount(),
+    mast: await overallAll(), year: S.year || 'y5', share: S.pshare !== false, tp,
+    wk: weekCounts(),
+    sess: S.sess.slice(0, 6).map((s: any) => ({ m: s.mode === 'exam' ? 'x' : 'r', a: s.acc || 0, c: s.c || 0, n: s.n || 0, d: s.date || 0 })),
+    upd: { '.sv': 'timestamp' },
+  };
+}
+export async function pushProfile() {
+  if (!S.accountKey || !S.uid || !DB.ok()) return;
+  try { await DB.put('/profiles/' + S.uid, await buildProfile()); } catch (e) {}
+}
+export async function makeThumb() {
+  try {
+    if (!S.avatar) { S.avt = ''; return; }
+    const im: any = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = S.avatar; });
+    const c = document.createElement('canvas'); c.width = c.height = 56;
+    const x = c.getContext('2d')!;
+    const r = Math.max(56 / im.naturalWidth, 56 / im.naturalHeight), w = im.naturalWidth * r, h = im.naturalHeight * r;
+    x.drawImage(im, (56 - w) / 2, (56 - h) / 2, w, h);
+    let o = c.toDataURL('image/webp', 0.6);
+    if (!/^data:image\/(webp|jpeg)/.test(o) || o.length > 5500) o = c.toDataURL('image/jpeg', 0.5);
+    S.avt = o.length <= 5500 ? o : '';
+  } catch (e) { S.avt = ''; }
+}
+export async function pushImages() {
+  await makeThumb(); save(true);
+  if (S.accountKey && S.uid && DB.ok()) DB.patch('/players/' + S.uid, { av: S.avt || null }).catch(() => {});
+  if (!S.accountKey || !S.uid || !DB.ok()) return;
+  for (const k of ['avatar', 'cover']) { try { await DB.put('/pimg/' + S.uid + '/' + k, (S as any)[k] || null); } catch (e) {} }
+}
+export async function loadMyImages() {
+  try {
+    const o = await DB.get('/pimg/' + S.uid);
+    if (o) {
+      S.avatar = o.avatar || ''; S.cover = o.cover || ''; S.avatarM = o.avatarM || ''; S.coverM = o.coverM || '';
+      if (S.avatar && !S.avt) { await makeThumb(); DB.patch('/players/' + S.uid, { av: S.avt || null }).catch(() => {}); }
+      save(true);
+    }
+  } catch (e) {}
+}
