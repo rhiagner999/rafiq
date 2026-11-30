@@ -59,6 +59,31 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { if (authed) { const t = setTimeout(() => { try { bootBebo((window as any).__rfctx); } catch (e) { } }, 300); return () => clearTimeout(t); } }, [authed]);
+  /* PWA: register the service worker (offline + installable) and show the install bar */
+  useEffect(() => {
+    try {
+      if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+        const reg = () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); };
+        if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg, { once: true });
+        navigator.serviceWorker.addEventListener('message', (e: any) => {
+          if (e.data && e.data.rq === 'updated') { try { toast('في نسخة جديدة هتشتغل في المرة الجاية · New version ready'); } catch (err) {} }
+        });
+      }
+    } catch (e) {}
+    try {
+      let dp: any = null;
+      const bar = document.createElement('div');
+      bar.className = 'pwa-i';
+      bar.innerHTML = '<b>ثبّت رفيق على جهازك 📲</b><button type="button" id="pwaGo">تثبيت</button><button type="button" class="x" id="pwaNo" aria-label="إغلاق">✕</button>';
+      document.body.appendChild(bar);
+      let hid = false; try { hid = sessionStorage.getItem('pwa_no') === '1'; } catch (e) {}
+      window.addEventListener('beforeinstallprompt', (e: any) => { e.preventDefault(); dp = e; if (!hid) bar.classList.add('on'); });
+      window.addEventListener('appinstalled', () => { dp = null; bar.classList.remove('on'); });
+      const go = bar.querySelector('#pwaGo'); const no = bar.querySelector('#pwaNo');
+      if (go) go.addEventListener('click', async () => { if (!dp) return; try { dp.prompt(); await dp.userChoice; } catch (e) {} dp = null; bar.classList.remove('on'); });
+      if (no) no.addEventListener('click', () => { hid = true; try { sessionStorage.setItem('pwa_no', '1'); } catch (e) {} bar.classList.remove('on'); });
+    } catch (e) {}
+  }, []);
   const guardRef = useRef<() => boolean>(() => false);
   const leaveRef = useRef<(() => void)[]>([]);
   const viewsRef = useRef<Record<string, any>>({});
