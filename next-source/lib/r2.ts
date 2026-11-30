@@ -50,9 +50,9 @@ R2.onAnswer = function (q: Q, ok: boolean, shown: boolean) {
 
 R2.masteredN = function () { let n = 0; Object.keys(S.q || {}).forEach((id) => { if (S.q[id] && S.q[id].streak >= 2) n++; }); return n; };
 R2.dcDone = function () { return Object.keys(S.dchal || {}).length; };
-R2.bimg = (id: string) => {
-  const b = R2.BADGES.find((x: any) => x.id === id);
-  return '<span class="em" style="display:grid;place-items:center;font-size:56px">' + ((b && b.em) || '🏅') + '</span>';
+R2.bimg = (id: string, cls?: string) => {
+  const BI: any = {first:'f302799505b6',a100:'2afa02f47783',a500:'0108acdb58cb',a1000:'b20770091a52',c100:'53b70832aa62',c500:'3c1fef7d4151',st3:'6847353c880e',st7:'042cf355de49',st30:'66f945f1128d',goal1:'9d5b19726fa4',goal7:'3c37998646f2',lvl5:'f9387735474f',lvl10:'09804a4fd79a',mast50:'cb78b7295c8b',srs10:'26957ee85d5e',dc1:'74f3d1ff618c',dc7:'f23b7fdfffa1',dcp:'fa6d1981810d'};
+  return '<img class="' + (cls || 'em') + '" alt="" src="assets/' + (BI[id] || 'f302799505b6') + '.webp">';
 };
 R2.BADGES = [
   { id: 'first', em: '🌱', en: 'First step', ar: 'أول خطوة', de: 'Answer your first question', da: 'جاوب على أول سؤال', t: 1, v: () => S.ans || 0 },
