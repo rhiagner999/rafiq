@@ -1,0 +1,317 @@
+'use client';
+import { bootBebo } from './Bebo';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  S, save, loadLocal, subscribe, emit, setToast, tr, L, DB, syncNow, syncIdentity, pullCloud,
+  pushNow, weekKey, esc, toast, isIdentityReady, setProfHook
+} from '@/lib/store';
+import { getMeta, type Meta } from '@/lib/data';
+import { getAuthInstance } from '@/lib/fbauth';
+import { Icon, ic } from './Icon';
+import { Avatar } from './Avatar';
+import AuthGate from './AuthGate';
+import { pushProfile } from '@/lib/profile';
+import '@/lib/view-extras';
+import { loadMyImages } from '@/lib/profile';
+import { RF } from '@/lib/features';
+
+import { NotesBell, pollInbox, installChallengeActs } from './Rooms';
+const NAV: [string, string, string, string][] = [
+  ['dashboard', 'Dashboard', 'لوحة التحكم', 'grid'],
+  ['bebo', 'Bebo AI', 'بيبو', 'bebo'],
+  ['study', 'Study & Practice', 'المذاكرة والتدريب', 'book'],
+  ['subjects', 'Subjects', 'المواد والمواضيع', 'layers'],
+  ['flash', 'Flashcards', 'البطاقات والجداول', 'cards'],
+  ['arena', 'Friends Arena', 'ساحة الأصدقاء', 'users'],
+  ['board', 'Global Leaderboard', 'المتصدرون', 'trophy'],
+  ['progress', 'My Progress', 'تقدمي', 'chart'],
+  ['results', 'Session History', 'سجل النتائج', 'award'],
+  ['saved', 'Saved Questions', 'أسئلتي المحفوظة', 'star'],
+  ['profile', 'Profile', 'الملف الشخصي', 'user'],
+];
+const TITLE_X: Record<string, [string, string]> = {
+  admin: ['Admin Panel', 'لوحة الإدارة'], settings: ['Settings', 'الإعدادات'],
+  pview: ['Profile', 'الملف الشخصي'], arena: ['Friends Arena', 'ساحة الأصدقاء'],
+  results: ['Session History', 'سجل النتائج'],
+  saved: ['Saved', 'المحفوظات'], progress: ['My Progress', 'تقدمي'],
+};
+
+export const AppCtx = React.createContext<any>(null);
+
+export default function App() {
+  const [ready, setReady] = useState(false);
+  const [meta, setMeta] = useState<Meta | null>(null);
+  const [authed, setAuthed] = useState(false);
+  const [cur, setCur] = useState<{ v: string; a?: any }>({ v: 'dashboard' });
+  const [toastState, setToastState] = useState<{ html: string; show: boolean }>({ html: '', show: false });
+  const [modalHtml, setModalHtml] = useState<any>(null);
+  const [, bump] = useState(0);
+  const toastTimer = useRef<any>(null);
+  const navStk = useRef<any[]>([]);
+  const navPos = useRef(0);
+  const navIgn = useRef(0);
+  useEffect(() => {
+    installChallengeActs(null);
+    pollInbox(null as any);
+    const rem = setInterval(() => RF.checkReminder?.(),60000);
+    const iv = setInterval(() => pollInbox(null as any), 6000);
+    return () => { clearInterval(iv); clearInterval(rem); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { if (authed) { const t = setTimeout(() => { try { bootBebo((window as any).__rfctx); } catch (e) { } }, 300); return () => clearTimeout(t); } }, [authed]);
+  const guardRef = useRef<() => boolean>(() => false);
+  const leaveRef = useRef<(() => void)[]>([]);
+  const viewsRef = useRef<Record<string, any>>({});
+
+  useEffect(() => {
+    loadLocal();
+    setToast((html: string, ms?: number) => {
+      setToastState({ html, show: true });
+      clearTimeout(toastTimer.current);
+      toastTimer.current = setTimeout(() => setToastState((t) => ({ ...t, show: false })), ms || 7000);
+    });
+    setProfHook(() => { try { profSoon(); } catch (e) {} });
+    const unsub = subscribe(() => bump((x) => x + 1));
+    (async () => {
+      const m = await getMeta();
+      setMeta(m);
+      // sanitize current chapter/subject
+      if (!m.CHAPTERS[S.ch]) S.ch = +Object.keys(m.CHAPTERS)[0];
+      if (!m.SUBJECTS[S.sub]) S.sub = Object.keys(m.SUBJECTS)[0];
+      if (m.CHAPTERS[S.ch].sub !== S.sub) S.sub = m.CHAPTERS[S.ch].sub;
+      applyLangTheme();
+      // restore last view
+      try {
+        const last = JSON.parse(localStorage.getItem('rhqb_last') || 'null');
+        const ph=location.hash.match(/p=([A-Za-z0-9_-]+)/);
+        if(ph)setCur({v:'pview',a:ph[1]});else if(location.hash.includes('join='))setCur({v:'arena'});else if (last && last.v) setCur({ v: last.v });
+      } catch (e) {}
+      // leave penalty from previous abrupt exit
+      try {
+        const mrk = JSON.parse(localStorage.getItem('rhqb_act') || 'null');
+        if (mrk) applyLeavePenalty(mrk);
+      } catch (e) {}
+      // auth restore
+      if (S.accountKey) {
+        try { await syncIdentity(); await syncNow(); await loadMyImages(); } catch (e) {}
+        setAuthed(true);
+      }
+      setReady(true);
+    })();
+    return () => unsub();
+  }, []);
+
+  function applyLangTheme() {
+    const ar = L() === 'ar';
+    document.documentElement.lang = ar ? 'ar' : 'en';
+    document.documentElement.dir = ar ? 'rtl' : 'ltr';
+    document.documentElement.dataset.theme = S.theme === 'light' ? 'light' : 'dark';
+  }
+  useEffect(() => { applyLangTheme(); });
+
+  /* navigation (port of go/navPush/popstate) */
+  function navPush(e: any) {
+    const t = navStk.current[navPos.current - 1];
+    if (t && !e.q && !t.q && t.v === e.v && t.a === e.a) return;
+    navStk.current.length = navPos.current;
+    navStk.current.push(e);
+    navPos.current = navStk.current.length;
+    try {
+      if (navPos.current === 1) history.replaceState({ rq: 1 }, '');
+      else history.pushState({ rq: navPos.current }, '');
+    } catch (x) {}
+  }
+  function go(v: string, a?: any, fromPop?: boolean) {
+    if (!fromPop && guardRef.current()) return false;
+    leaveRef.current.forEach((f) => { try { f(); } catch (e) {} });
+    leaveRef.current = [];
+    document.getElementById('app')?.classList.remove('open');
+    setCur({ v, a });
+    try { if (['dashboard', 'study', 'subjects', 'flash', 'arena', 'board', 'profile', 'settings'].includes(v)) localStorage.setItem('rhqb_last', JSON.stringify({ v })); } catch (e) {}
+    if (!fromPop) navPush({ v, a });
+    return true;
+  }
+  useEffect(() => {
+    const onPop = (ev: PopStateEvent) => {
+      if (navIgn.current > 0) { navIgn.current--; return; }
+      const n = ev.state && ev.state.rq;
+      if (!n || !navStk.current[n - 1] || n === navPos.current) return;
+      const stay = () => { navIgn.current++; history.go(navPos.current - n); };
+      if (guardRef.current()) { stay(); return; }
+      navPos.current = n;
+      const t = navStk.current[n - 1];
+      go(t.v, t.a, true);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  function applyLeavePenalty(m: any) {
+    try { localStorage.removeItem('rhqb_act'); } catch (e) {}
+    if (!m) return 0;
+    const LEAVE_PEN = 10;
+    const before = Number(S.pts) || 0;
+    S.pts = Math.max(0, Math.min(before, Number(m.base) || 0) - LEAVE_PEN);
+    const wk = weekKey();
+    if (!S.week || S.week.k !== wk) S.week = { k: wk, p: 0 };
+    S.week.p = Math.max(0, Math.min(Number(S.week.p) || 0, Number(m.wbase) || 0) - LEAVE_PEN);
+    save();
+    if (DB.ok() && S.uid && S.accountKey) { syncNow().then(() => pushNow()).catch(() => {}); }
+    return before - S.pts;
+  }
+
+  let profT: any = null, profLast = 0;
+  function profSoon() {
+    if (!S.accountKey || !S.uid || !DB.ok()) return;
+    clearTimeout(profT);
+    const wait = Math.max(5000, 15000 - (Date.now() - profLast));
+    profT = setTimeout(() => { profLast = Date.now(); pushProfile(); }, wait);
+  }
+
+  function titleOf(v: string) {
+    const n = NAV.find((x) => x[0] === v);
+    const t = n ? [n[1], n[2]] : TITLE_X[v] || ['', ''];
+    return tr(t[0], t[1]);
+  }
+
+  function isAdmin() { return ['محمدعبدالله', 'محمدالشاذلي'].includes(S.accountKey) || !!(S as any).admFlag; }
+  function adminList(): string[] { return (window as any).__admins || []; }
+
+  if (!ready || !meta) {
+    return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="sk" style={{ width: 220, height: 24 }}></div></div>;
+  }
+
+  if (!authed && !S.accountKey) {
+    return (
+      <>
+        <AuthGate meta={meta} onDone={() => { setAuthed(true); emit(); }} />
+        <div id="toast" className={toastState.show ? 'show' : ''} dangerouslySetInnerHTML={{ __html: toastState.html }} onClick={() => setToastState((t) => ({ ...t, show: false }))}></div>
+      </>
+    );
+  }
+
+  const View = viewsRef.current[cur.v];
+  const navItems = isAdmin() ? NAV.concat([['admin', 'Admin Panel', 'لوحة الإدارة', 'shield-check'] as [string, string, string, string]]) : NAV;
+
+  const ctx = {
+    meta, go, cur, setGuard: (f: any) => { guardRef.current = f || (() => false); },
+    addLeave: (f: any) => leaveRef.current.push(f),
+    registerView: (name: string, comp: any) => { viewsRef.current[name] = comp; },
+    modal: setModalHtml,
+    isOnlineNow: () => navigator.onLine !== false && DB.ok() && DB.st !== 'err',
+  };
+
+  (window as any).__rfctx = ctx;
+  return (
+    <AppCtx.Provider value={ctx}>
+      <div className={'app' + (S.sbc ? ' sbc' : '')} id="app">
+        <aside className="sidebar">
+          <div className="brand"><Brand c="blogo" /></div>
+          <nav className="nav" id="nav">
+            {navItems.map((n) => (
+              <button key={n[0]} data-nav={n[0]} className={cur.v === n[0] ? 'on' : ''} title={tr(n[1], n[2])} onClick={() => go(n[0])}>
+                {ic(n[3])}<span>{tr(n[1], n[2])}</span>
+              </button>
+            ))}
+          </nav>
+        </aside>
+        <div className="scrim" onClick={() => document.getElementById('app')?.classList.remove('open')}></div>
+        <div className="content">
+          <header className="topbar">
+            <button className="icon-btn burger" aria-label="menu" onClick={() => {
+              const app = document.getElementById('app')!;
+              if (window.matchMedia && matchMedia('(max-width:860px)').matches) app.classList.toggle('open');
+              else { app.classList.toggle('sbc'); S.sbc = app.classList.contains('sbc'); save(); }
+            }}>{ic('menu')}</button>
+            <Brand c="toplogo" />
+            <b id="ptitle" style={{ fontSize: 16 }}>{titleOf(cur.v)}</b>
+            <span className="sp"></span>
+            <span id="dbp" title={DB.st === 'err' ? 'Cannot reach database' : DB.ok() ? 'Connected' : 'Local'}>
+              <span className={'d ' + (DB.ok() && DB.st === 'on' ? 'on' : DB.st === 'err' ? 'off' : '')}></span>
+              <span className="hide-m">{DB.ok() && DB.st === 'on' ? 'Online' : DB.st === 'err' ? 'Offline' : 'Local'}</span>
+            </span>
+            <button className="icon-btn langbtn" aria-label="language" title={tr('العربية', 'English')}
+              onClick={() => { if (guardRef.current()) return; S.lang = L() === 'ar' ? 'en' : 'ar'; save(true); location.reload(); }}>
+              {L() === 'ar' ? 'EN' : 'ع'}
+            </button>
+            <a className="dl-app" href="rafiq.apk?v=52" download aria-label="تحميل التطبيق"><span>تحميل التطبيق</span></a>
+            <NotesBell ctx={ctx} />
+            <UserMenu go={go} />
+          </header>
+          <main id="main">
+            <ViewHost ctx={ctx} />
+          </main>
+        </div>
+        <nav className="bnav" id="bnav">
+          {[['study', 'Study', 'المذاكرة', 'book'], ['subjects', 'Subjects', 'المواد', 'layers'], ['dashboard', 'Home', 'الرئيسية', 'grid'], ['arena', 'Arena', 'الأصدقاء', 'users']].map((n: any) => (
+            <button key={n[0]} data-nav={n[0]} className={cur.v === n[0] ? 'on' : ''} onClick={() => go(n[0])}>
+              <i>{ic(n[3])}</i><span>{tr(n[1], n[2])}</span>
+            </button>
+          ))}
+          <button id="bmore" onClick={() => document.getElementById('app')?.classList.toggle('open')}>
+            <i>{ic('menu')}</i><span>{tr('More', 'المزيد')}</span>
+          </button>
+        </nav>
+      </div>
+      <div id="toast" className={toastState.show ? 'show' : ''} dangerouslySetInnerHTML={{ __html: toastState.html }} onClick={() => setToastState((t) => ({ ...t, show: false }))}></div>
+      <div id="modal" className={modalHtml && modalHtml.gate ? 'gate' : ''}>
+        {modalHtml ? (modalHtml.gate ? <div className="gate-box fade">{modalHtml.node}</div> : <div className={'mbox fade' + (modalHtml.auth ? ' auth-mbox' : '')}>{modalHtml.node}</div>) : null}
+      </div>
+    </AppCtx.Provider>
+  );
+}
+
+export function Brand({ c }: { c?: string }) {
+  return (
+    <span className={'ba ' + (L() === 'ar' ? 'ar' : 'en') + (c ? ' ' + c : '')} role="img" aria-label="RAFIQ رفيق">
+      <img className="bm" src="assets/1cd050b227db.png" alt="" />
+      <img className="bw" src="assets/07d79007fe45.png" alt="" />
+    </span>
+  );
+}
+
+function Bell() {
+  const has = (S.bell || 0) > 0;
+  return (
+    <button className="icon-btn" id="bell" aria-label="notifications" onClick={() => { S.bell = 0; save(true); emit(); toast(tr('No new notifications.', 'مفيش إشعارات جديدة.'), 2500); }}>
+      {ic('bell')}{has ? <span className="dot"></span> : null}
+    </button>
+  );
+}
+
+function UserMenu({ go }: { go: any }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const h = (e: any) => { if (!e.target.closest || !e.target.closest('.uwrap')) setOpen(false); };
+    document.addEventListener('click', h);
+    return () => document.removeEventListener('click', h);
+  }, []);
+  const online = navigator.onLine !== false && DB.ok() && DB.st !== 'err';
+  return (
+    <div className="uwrap">
+      <button className={'avbtn ' + (online ? 'ring-on' : 'ring-off')} id="tav" aria-label="account" aria-haspopup="true"
+        title={online ? tr('Online', 'متصل') : tr('Offline', 'غير متصل')}
+        onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>
+        <Avatar name={S.name || 'Me'} img={S.avatar} avm={S.avatarM ? S.uid : null} />
+      </button>
+      <div className="umenu" hidden={!open}>
+        <button onClick={() => { setOpen(false); go('profile'); }}>{ic('user', 'sm')}<span>{tr('Profile', 'الملف الشخصي')}</span></button>
+        <button onClick={() => { setOpen(false); go('settings'); }}>{ic('gear', 'sm')}<span>{tr('Settings', 'الإعدادات')}</span></button>
+      </div>
+    </div>
+  );
+}
+
+function ViewHost({ ctx }: { ctx: any }) {
+  const { cur } = ctx;
+  const [Views, setViews] = useState<any>(null);
+  useEffect(() => {
+    (async () => {
+      const mod = await import('./Views');
+      setViews(mod.default);
+    })();
+  }, []);
+  if (!Views) return <div className="sk" style={{ height: 200, margin: 20 }}></div>;
+  const V = Views[cur.v] || Views.dashboard;
+  return <V arg={cur.a} ctx={ctx} key={cur.v + '|' + (cur.a || '')} />;
+}
