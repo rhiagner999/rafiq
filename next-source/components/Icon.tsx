@@ -46,6 +46,8 @@ const IC: Record<string, string> = {
   award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',
   swords: '<path d="M5 19 19 5M14 5h5v5M5 5l14 14"/>',
   logo: '<path d="M4 3l10 9-10 9h5l10-9L9 3z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.2-4.2"/>',
+  download: '<path d="M12 3v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 19h16"/>',
 };
 
 export const Icon = React.memo(function Icon({ n, c }: { n: string; c?: string }) {

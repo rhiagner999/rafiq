@@ -75,6 +75,17 @@ export default function App() {
     (async () => {
       const m = await getMeta();
       setMeta(m);
+      // Warm caches: the small mastery index right away (profile), the question bank when idle.
+      try {
+        import('@/lib/profile').then((pm) => pm.getQMap()).catch(() => { });
+        const conn: any = (navigator as any).connection;
+        const light = !!(conn && (conn.saveData || /2g/.test(String(conn.effectiveType || ''))));
+        if (!light) {
+          const warm = () => { import('@/lib/datax').then((dx) => dx.loadAllQuestionsP()).catch(() => { }); };
+          const ric: any = (window as any).requestIdleCallback;
+          if (ric) ric(warm, { timeout: 4000 }); else setTimeout(warm, 2500);
+        }
+      } catch (e) { }
       // sanitize current chapter/subject
       if (!m.CHAPTERS[S.ch]) S.ch = +Object.keys(m.CHAPTERS)[0];
       if (!m.SUBJECTS[S.sub]) S.sub = Object.keys(m.SUBJECTS)[0];
@@ -234,7 +245,7 @@ export default function App() {
               onClick={() => { if (guardRef.current()) return; S.lang = L() === 'ar' ? 'en' : 'ar'; save(true); location.reload(); }}>
               {L() === 'ar' ? 'EN' : 'ع'}
             </button>
-            <a className="dl-app" href="rafiq.apk?v=52" download aria-label="تحميل التطبيق"><span>تحميل التطبيق</span></a>
+            <a className="dl-app" href="rafiq.apk?v=52" download aria-label="تحميل التطبيق">{ic('download')}<span className="dl-txt">تحميل التطبيق</span></a>
             <NotesBell ctx={ctx} />
             <UserMenu go={go} />
           </header>

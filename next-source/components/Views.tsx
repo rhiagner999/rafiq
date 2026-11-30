@@ -9,7 +9,7 @@ import { loadAllQuestionsP } from '@/lib/datax';
 import { YEARS, curYear, yearLocked, setYear, cfg, saveCfg, initCfg } from '@/lib/cfg';
 import { RF, doSearch } from '@/lib/features';
 import { R2 } from '@/lib/r2';
-import { buildProfile, pushProfile, pushImages, makeThumb, fmtDur } from '@/lib/profile';
+import { buildProfile, profileLocal, pushProfile, pushImages, makeThumb, fmtDur } from '@/lib/profile';
 import { icH } from './Icon';
 import QuizRunner from './QuizRunner';
 import { ACTREG, mwrap, setCurrentBump } from './modalx';
@@ -22,6 +22,7 @@ import { signInWithGoogle } from '@/lib/fbauth';
 let ALL: Q[] = [];
 let METAR: Meta | null = null;
 let BYID: Record<string, Q> = {};
+const FOUND: Record<string, Q> = {};
 async function ensureAll(): Promise<Q[]> {
   if (!ALL.length) {
     ALL = await loadAllQuestionsP();
@@ -132,21 +133,13 @@ function HtmlShell({ ctx, html, bind, bump }: { ctx: any; html: string; bind?: (
     root.querySelectorAll('[data-avm]').forEach((el) => loadAvm(el.getAttribute('data-avm')!));
     if (bind) bind(root);
     if (ALL.length) { injectExtras(ctx,bump,ctx.meta,ALL); }
-    if (ctx.cur.v === 'subjects' && !root.querySelector('#rfSearch')) {
-      const box = document.createElement('div'); box.className='card mt2';
-      box.innerHTML='<h3>'+tr('Search all questions','ابحث في كل الأسئلة')+'</h3><input type="search" id="rfSearch" class="mt" placeholder="'+tr('Search questions','ابحث في الأسئلة')+'"><div id="rfSearchRes"></div>';
-      root.prepend(box); let timer:any;
-      const inp=box.querySelector('input')!;
-      inp.oninput=()=>{clearTimeout(timer);timer=setTimeout(async()=>{const term=inp.value.trim();const list=term.length>=2?await doSearch(term):[];if(inp.value.trim()!==term)return;let shown=50;
-        const paint=()=>{box.querySelector('#rfSearchRes')!.innerHTML=list.slice(0,shown).map(({q})=>'<button class="rf-res" data-rf-open="'+esc(q.id)+'"><b>'+esc(RF.qText(q))+'</b><div class="rf-mini">'+esc(RF.chName(ctx.meta,q.tp))+'</div></button>').join('')+(list.length>shown?'<button id="rfSearchMore" class="btn ghost">'+tr('Show more','عرض المزيد')+'</button>':'');const more=box.querySelector('#rfSearchMore') as HTMLElement;if(more)more.onclick=()=>{shown+=50;paint()}};paint();},300)};
-    }
   });
   function onClick(e: React.MouseEvent) {
     const t = e.target as HTMLElement;
     const sv = t.closest && t.closest('[data-rf-save]') as HTMLElement | null;
     if (sv) { RF.toggleSave(sv.getAttribute('data-rf-save')!); return; }
     const op = t.closest && t.closest('[data-rf-open]') as HTMLElement | null;
-    if (op) { const q=BYID[op.dataset.rfOpen!]; if(q)startSession([q],'review',1);return; }
+    if (op) { const q=BYID[op.dataset.rfOpen!] || FOUND[op.dataset.rfOpen!]; if(q)startSession([q],'review',1);return; }
     const ml = t.closest && t.closest('[data-mlall]') as HTMLElement | null;
     if (ml) { mlAllToggle(ml); return; }
     const av = t.closest && t.closest('[data-act]') as HTMLElement | null;
@@ -197,6 +190,7 @@ export async function loadBoard(weekly: boolean) {
 }
 function mlRow(k: string, tp: any) { return '<div class="ml-r" style="margin-bottom:12px"><div class="sm-row"><span>' + T(k).ic + ' ' + esc((T(k) as any)[L()]) + '</span><span>' + nfmt(tp[k]) + '%</span></div><div class="bar ok"><i style="width:' + tp[k] + '%"></i></div></div>'; }
 function masteryList(tp: any) {
+  if (!tp) return '<div class="empty">' + tr('Loading mastery…', 'بيتحمّل الإتقان…') + '</div>';
   const ks = Object.keys(tp).filter((k) => METAR!.TOPICS[k] && tp[k] > 0).sort((a, b) => tp[b] - tp[a]);
   if (!ks.length) return '<div class="empty">' + tr('No data yet', 'لسه مفيش بيانات') + '</div>';
   const LIM = 6; MLLAST = { ks, tp };
@@ -225,7 +219,7 @@ function profileView(P: any, I: any, opts: any) {
     '<div class="pf-head"><div class="pf-av ' + ringCls(opts.online) + '">' + avatarH(P.name || '?', 'xl', undefined, I && (I.avatarM || I.avatar)) + (own ? '<button class="pf-cam" data-act="pimg" data-k="avatar" title="' + esc(tr('Change photo', 'تغيير الصورة')) + '">' + icH('camera', 'sm') + '</button>' : '') + (own && isAdminL() ? '<button class="pf-cam pf-cam-m" data-act="pmedia" data-k="avatar" title="'+esc(tr('Live photo (admins)','صورة متحركة (للمشرفين)'))+'">'+icH('film','sm')+'</button>' : '') + '</div>' +
     '<div class="pf-id"><h1>' + esc(P.name || 'Player') + '</h1><div class="pf-chips"><span class="chip on">' + tr('Level', 'المستوى') + ' ' + nfmt(P.lvl) + '</span><span class="chip">' + esc(tr(yo.en, yo.ar)) + '</span><span class="chip ' + (opts.online ? 'okc' : '') + '">' + (opts.online ? tr('Online', 'متصل') : tr('Offline', 'غير متصل')) + '</span></div></div></div>' +
     '<div class="grid g4 mt2">' + pfStat(tr('Points', 'النقاط'), nfmt(P.pts || 0), 'star', tr('Level', 'المستوى') + ' ' + nfmt(P.lvl)) + pfStat(tr('Accuracy', 'الدقة'), P.ans ? nfmt(acc) + '%' : '—', 'target', nfmt(P.cor || 0) + '/' + nfmt(P.ans || 0)) + pfStat(tr('Day streak', 'أيام متواصلة'), nfmt(P.streak || 0), 'flame', tr('days in a row', 'يوم ورا بعض')) + pfStat(tr('Study time', 'وقت المذاكرة'), fmtDur(P.secs), 'clock', tr('total', 'الإجمالي')) + '</div>' +
-    '<div class="grid g4 mt2">' + pfStat(tr('Questions answered', 'أسئلة محلولة'), nfmt(P.ans || 0), 'check', '') + pfStat(tr('Overall mastery', 'الإتقان العام'), nfmt(P.mast || 0) + '%', 'trend', '') + pfStat(tr('Mistakes to review', 'أسئلة للمراجعة'), nfmt(P.mis || 0), 'refresh', '') + pfStat(tr('Rank', 'المستوى'), nfmt(P.lvl), 'trophy', tr('based on points', 'حسب النقاط')) + '</div>' +
+    '<div class="grid g4 mt2">' + pfStat(tr('Questions answered', 'أسئلة محلولة'), nfmt(P.ans || 0), 'check', '') + pfStat(tr('Overall mastery', 'الإتقان العام'), P.mast == null ? '—' : nfmt(P.mast) + '%', 'trend', '') + pfStat(tr('Mistakes to review', 'أسئلة للمراجعة'), P.mis == null ? '—' : nfmt(P.mis), 'refresh', '') + pfStat(tr('Rank', 'المستوى'), nfmt(P.lvl), 'trophy', tr('based on points', 'حسب النقاط')) + '</div>' +
     '<div class="grid g2 mt2"><div class="card"><h3>' + tr('Weekly activity', 'النشاط الأسبوعي') + '</h3>' + weekBarsC(P.wk || [0, 0, 0, 0, 0, 0, 0]) + '</div><div class="card"><h3>' + tr('Mastery by topic', 'الإتقان حسب الموضوع') + '</h3><div class="mt">' + masteryList(P.tp || {}) + '</div></div></div>' +
     '<div class="card mt2"><h3>' + tr('Recent sessions', 'آخر الجلسات') + '</h3><div class="mt">' + sessList(P.sess) + '</div></div>' +
     (own ? '<div class="card mt2"><h3>' + tr('Edit profile', 'تعديل البروفايل') + '</h3><label class="f mt">' + tr('Display name', 'الاسم المعروض') + '</label><input type="text" id="pname" maxlength="20" value="' + esc(S.name) + '"><div class="li mt"><div class="t"><b>' + tr('Let classmates view my profile', 'اسمح لزمايلي بمشاهدة بروفايلي') + '</b><span>' + tr('Only students in your academic year can open it from your link or the leaderboard.', 'بس طلاب نفس سنتك الدراسية يقدروا يفتحوه من اللينك أو من المتصدرين.') + '</span></div><button class="toggle' + (S.pshare !== false ? ' on' : '') + '" data-act="pshtog" aria-label="share"></button></div><div class="row wrap mt"><button class="btn ghost sm" data-act="pimgdel" data-k="avatar">' + tr('Remove photo', 'حذف الصورة') + '</button><button class="btn ghost sm" data-act="pimgdel" data-k="cover">' + tr('Remove background', 'حذف الخلفية') + '</button></div></div>' : '') +
@@ -500,6 +494,60 @@ function Study({ ctx, arg }: { ctx: any; arg?: any }) {
 }
 
 /* ================= subjects ================= */
+function SearchCard({ ctx }: { ctx: any }) {
+  const [term, setTerm] = useState('');
+  const [list, setList] = useState<{ q: Q; score: number }[] | null>(null);
+  const [shown, setShown] = useState(50);
+  const [busy, setBusy] = useState(false);
+  const tRef = useRef<any>(null);
+  const seq = useRef(0);
+  const run = (v: string) => {
+    setTerm(v);
+    clearTimeout(tRef.current);
+    const t = v.trim();
+    if (t.length < 2) { seq.current++; setList(null); setBusy(false); return; }
+    tRef.current = setTimeout(async () => {
+      const my = ++seq.current;
+      setBusy(true);
+      let out: { q: Q; score: number }[] = [];
+      try { out = await doSearch(t); } catch (e) { out = []; }
+      if (my !== seq.current) return;
+      out.forEach(({ q }) => { FOUND[q.id] = q; });
+      setList(out); setShown(50); setBusy(false);
+    }, 260);
+  };
+  const rows = list ? list.slice(0, shown) : [];
+  return (
+    <div className="card mt2 rf-searchcard">
+      <h3>{tr('Search all questions', 'ابحث في كل الأسئلة')}</h3>
+      <div className={'rf-searchwrap' + (term ? ' has' : '')}>
+        <span className="rf-sicon" dangerouslySetInnerHTML={{ __html: icH('search') }} />
+        <input type="search" id="rfSearch" className="rf-search" autoComplete="off" enterKeyHint="search"
+          placeholder={tr('Type a word from the question or the answer…', 'اكتب كلمة من السؤال أو الإجابة…')}
+          value={term} onFocus={() => { if (!ALL.length) loadAllQuestionsP().catch(() => { }); }}
+          onChange={(e) => run(e.target.value)} />
+        {term ? <button type="button" className="rf-sclear" aria-label={tr('Clear', 'مسح')}
+          onClick={() => { setTerm(''); setList(null); setBusy(false); seq.current++; }}
+          dangerouslySetInnerHTML={{ __html: icH('x') }} /> : null}
+      </div>
+      <div className="rf-searchres">
+        {busy ? <div className="rf-loading"><i></i><span>{tr('Searching…', 'بيدوّر…')}</span></div>
+          : list === null ? <div className="rf-hint">{tr('Type at least 2 letters to search every question.', 'اكتب حرفين على الأقل للبحث في كل الأسئلة.')}</div>
+            : list.length === 0 ? <div className="rf-empty">{tr('No question matches that word.', 'مفيش سؤال فيه الكلمة دي.')}</div>
+              : <>
+                <div className="rf-count">{nfmt(list.length)} {tr('results', 'نتيجة')}</div>
+                {rows.map(({ q }) => (
+                  <button key={q.id} className="rf-res" onClick={() => { const f = BYID[q.id] || FOUND[q.id] || q; startSession([f], 'review', 1); }}>
+                    <b>{RF.qText(q)}</b>
+                    <div className="rf-mini">{RF.chName(ctx.meta, q.tp)}</div>
+                  </button>
+                ))}
+                {list.length > shown ? <button className="btn ghost mt" onClick={() => setShown(shown + 50)}>{tr('Show more', 'عرض المزيد')}</button> : null}
+              </>}
+      </div>
+    </div>
+  );
+}
 function Subjects({ ctx }: { ctx: any }) {
   const sess = useSession(ctx);
   const all = useBank(ctx);
@@ -507,7 +555,7 @@ function Subjects({ ctx }: { ctx: any }) {
   if (sess) return sess;
   if (!all) return <Skel />;
   const html = '<div class="fade"><h1>Subjects</h1><div class="sub">Pick a subject and start<span class="ar ar-opt"> · اختار موضوع وابدأ</span></div>' + chSelect() + '<div class="grid g3 mt2">' + chTopics().map(mastCard).join('') + '</div></div>';
-  return <HtmlShell ctx={ctx} html={html} bump={bump} />;
+  return <><SearchCard ctx={ctx} /><HtmlShell ctx={ctx} html={html} bump={bump} /></>;
 }
 
 /* ================= results ================= */
@@ -578,11 +626,18 @@ function Settings({ ctx }: { ctx: any }) {
 
 /* ================= profile / pview ================= */
 function Profile({ ctx }: { ctx: any }) {
-  const all = useBank(ctx);
   const [, bump] = useBump();
   const [P, setP] = useState<any>(null);
-  useEffect(() => { if (!all) return; buildProfile().then((p) => { setP(p); pushProfile(); }); }, [all]);
-  if (!all || !P) return <Skel />;
+  useEffect(() => {
+    if (!METAR) METAR = ctx.meta;
+    initCfg(ctx.meta);
+    let on = true;
+    // Profile no longer waits for the question bank: mastery comes from the small qmap index.
+    buildProfile().then((p) => { if (!on) return; setP(p); pushProfile(p); }).catch(() => { if (on) setP(profileLocal()); });
+    return () => { on = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!P) return <Skel />;
   const I = { avatar: S.avatar, cover: S.cover, avatarM: S.avatarM, coverM: S.coverM };
   const html = profileView(P, I, { own: true, online: ctx.isOnlineNow() });
   return <HtmlShell ctx={ctx} html={html} bump={bump} bind={(root) => {
@@ -591,10 +646,10 @@ function Profile({ ctx }: { ctx: any }) {
   }} />;
 }
 function PView({ ctx, arg }: { ctx: any; arg?: string }) {
-  const all = useBank(ctx);
   const [, bump] = useBump();
   const [st, setSt] = useState<any>({ loading: true });
   useEffect(() => {
+    if (!METAR) METAR = ctx.meta;
     const uid = arg!;
     if (uid === S.uid) { ctx.go('profile'); return; }
     (async () => {
@@ -610,7 +665,7 @@ function PView({ ctx, arg }: { ctx: any; arg?: string }) {
       }
     })();
   }, [arg]);
-  if (!all || st.loading) return <Skel />;
+  if (st.loading) return <Skel />;
   if (st.deny) return <HtmlShell ctx={ctx} html={'<div class="fade"><button class="btn ghost sm" data-go="board">' + tr('Back', 'رجوع') + '</button><div class="card mt2 empty"><p>' + st.deny + '</p></div></div>'} bump={bump} />;
   return <HtmlShell ctx={ctx} html={profileView(st.P, st.I, { own: false, online: st.on })} bump={bump} />;
 }
