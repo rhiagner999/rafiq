@@ -1,6 +1,6 @@
 // @ts-nocheck
 'use client';
-import { S, save, toast, tr, esc, nfmt, dkey } from './store';
+import { S, save, toast, tr, esc, nfmt, dkey, L } from './store';
 import { RF } from './features';
 RF.goalCardHTML = function () {
   const dg = RF.ensureDaily();
@@ -12,7 +12,7 @@ RF.goalCardHTML = function () {
   const left = Math.max(0, target - done);
   return '<div class="card mt2 rf-goal rfg' + (done >= target ? ' done' : '') + '"><div class="rfg-top"><div class="rfg-ttl"><span class="rfg-ico">🎯</span><div><b>' + tr('Daily goal', 'الهدف اليومي') + '</b><small>' + tr('Today', 'النهارده') + '</small></div></div><span class="rfg-badge">' + (done >= target ? '🎉 ' + tr('Reached!', 'اتحقق!') : '<span dir="ltr">' + nfmt(pct) + '%</span>') + '</span></div>' +
     '<div class="rfg-main"><div class="rfg-ring"><svg viewBox="0 0 96 96"><defs><linearGradient id="rfgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9fc0ff"/></linearGradient></defs><circle class="tk" cx="48" cy="48" r="40" fill="none" stroke-width="9"/><circle class="pg" cx="48" cy="48" r="40" fill="none" stroke="url(#rfgGrad)" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + off + '"/></svg><div class="ct"><div>' + nfmt(done) + '/' + nfmt(target) + '<span>' + tr('questions', 'سؤال') + '</span></div></div></div>' +
-    '<div class="rfg-txt"><div class="rfg-big">' + (done >= target ? tr('Goal done. Great work!', 'خلصت هدف النهارده، عاش!') : tr('You solved', 'حليت') + ' ' + nfmt(done) + ' ' + tr('of', 'من') + ' ' + nfmt(target) + ' ' + tr('questions', 'سؤال') + ' · ' + nfmt(left) + ' ' + tr('to go', 'فاضل')) + '</div>' +
+    '<div class="rfg-txt"><div class="rfg-big">' + (done >= target ? tr('Goal done. Great work!', 'خلصت هدف النهارده، عاش!') : tr('You solved', 'حليت') + ' ' + nfmt(done) + ' ' + tr('of', 'من') + ' ' + nfmt(target) + ' ' + tr('questions', 'سؤال') + ' · ' + (L() === 'ar' ? tr('to go', 'فاضل') + ' ' + nfmt(left) : nfmt(left) + ' ' + tr('to go', 'فاضل'))) + '</div>' +
     '<div class="rfg-streak">🔥 ' + tr('Goal streak', 'سلسلة تحقيق الهدف') + ': <b>' + nfmt(dg.streak || 0) + '</b> ' + tr('days', 'يوم') + '</div></div></div>' +
     '<div class="rfg-foot"><div class="rf-chiprow"><label class="rf-mini">' + tr('Goal', 'الهدف') + '</label><select id="rfGoalTarget">' + [10, 20, 30, 50].map(n => '<option value="' + n + '"' + (target === n ? ' selected' : '') + '>' + nfmt(n) + '</option>').join('') + '</select>' +
     '<button class="btn ghost sm" data-rf-goal-off="1">' + tr('Turn off', 'إيقاف الميزة') + '</button></div>' +
