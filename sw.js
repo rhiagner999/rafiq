@@ -1,5 +1,5 @@
 /* RAFIQ service worker (Next.js build) — bump CACHE on shell changes */
-const CACHE = 'rafiq-next-v1';
+const CACHE = 'rafiq-next-v2';
 const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -38,16 +38,13 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  /* question bank json: stale-while-revalidate so opening stays instant */
+  /* question bank json: network first so new content shows at once, cache when offline */
   if (url.pathname.indexOf('/data/') === 0) {
     e.respondWith(
-      caches.match(req).then((hit) => {
-        const net = fetch(req).then((res) => {
-          if (res && res.ok) { const cp = res.clone(); caches.open(CACHE).then((c) => c.put(req, cp)); }
-          return res;
-        }).catch(() => hit);
-        return hit || net;
-      })
+      fetch(req, { cache: 'no-store' }).then((res) => {
+        if (res && res.ok) { const cp = res.clone(); caches.open(CACHE).then((c) => c.put(req, cp)); }
+        return res;
+      }).catch(() => caches.match(req))
     );
     return;
   }
