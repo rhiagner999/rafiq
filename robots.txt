@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rafiq-nursing.com/sitemap.xml
