@@ -233,11 +233,13 @@ table.cmp .a2{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
 @media(max-width:520px){.gate-box .auth-panel{padding:24px 18px}#modal.gate:not(:empty){padding:14px 10px}}
 /* ===== v22: layout / profile ===== */
 .app{transition:grid-template-columns .22s ease}
+@media (min-width:861px){
 .app.sbc{grid-template-columns:78px 1fr}
 .app.sbc .brand{display:none}
 .app.sbc .sidebar{padding:16px 10px;align-items:stretch}
 .app.sbc .nav button{justify-content:center;padding:12px 0}
 .app.sbc .nav button span{display:none}
+}
 .nav button span{white-space:nowrap}
 .langbtn{font-weight:800;font-size:13px}
 .uwrap{position:relative}
