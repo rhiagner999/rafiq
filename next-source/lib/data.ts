@@ -27,6 +27,28 @@ export async function getMeta(): Promise<Meta> {
   return META!;
 }
 const shardCache: Record<string, Q[]> = {};
+// Whole bank in one request (built by scripts/build-data.mjs). Falls back to shards.
+let ALLQ: Q[] | null = null;
+let ALLP: Promise<Q[]> | null = null;
+export function getAllQuestions(): Promise<Q[]> {
+  if (ALLQ) return Promise.resolve(ALLQ);
+  if (ALLP) return ALLP;
+  ALLP = fetch('data/all.json')
+    .then((r) => r.json())
+    .then((qs: Q[]) => {
+      const build: Record<string, Q[]> = {};
+      for (const q of qs) {
+        const k = String((q as any).ch || '');
+        if (!k) continue;
+        (build[k] || (build[k] = [])).push(q);
+      }
+      for (const k in build) if (!shardCache[k]) shardCache[k] = build[k];
+      ALLQ = qs;
+      return qs;
+    })
+    .catch((e) => { ALLP = null; throw e; });
+  return ALLP;
+}
 export async function getChapterQuestions(ch: string | number): Promise<Q[]> {
   const k = String(ch);
   if (shardCache[k]) return shardCache[k];

@@ -1,6 +1,5 @@
 'use client';
 import { S, DB, save, lvlOf, dkey, mastered, weekKey, L, nfmt } from './store';
-import { getMeta, loadAllQuestionsP } from './datax';
 
 export function fmtDur(sec: number) {
   sec = Math.max(0, Math.round(sec || 0));
@@ -9,21 +8,45 @@ export function fmtDur(sec: number) {
   return nfmt(m) + (L() === 'ar' ? ' دقيقة' : ' min');
 }
 export function weekCounts() { const a = []; for (let k = 6; k >= 0; k--) { const d = new Date(Date.now() - k * 864e5); a.push((S.days[dkey(d)] || { a: 0 }).a || 0); } return a; }
+
+/* Compact mastery source: {n:{topic:total}, q:{id:topic}} (scripts/build-data.mjs).
+   Lets the profile compute mastery without downloading the whole question bank. */
+let QMAP: { n: Record<string, number>; q: Record<string, string> } | null = null;
+let QMAPP: Promise<any> | null = null;
+export function getQMap(): Promise<{ n: Record<string, number>; q: Record<string, string> }> {
+  if (QMAP) return Promise.resolve(QMAP);
+  if (QMAPP) return QMAPP;
+  QMAPP = fetch('data/qmap.json')
+    .then((r) => r.json())
+    .then((j) => { QMAP = j; return j; })
+    .catch((e) => { QMAPP = null; throw e; });
+  return QMAPP;
+}
 export async function topicPcts() {
-  const meta = await getMeta();
-  const all = await loadAllQuestionsP();
+  const m = await getQMap();
+  const got: Record<string, number> = {};
+  for (const id in S.q) { const tp = m.q[id]; if (tp && mastered(id)) got[tp] = (got[tp] || 0) + 1; }
   const o: any = {};
-  const seen = new Set(all.map((q) => q.tp));
-  seen.forEach((k) => {
-    const l = all.filter((q) => q.tp === k);
-    o[k] = l.length ? Math.round((100 * l.filter((q) => mastered(q.id)).length) / l.length) : 0;
-  });
+  for (const tp in m.n) { const tot = m.n[tp]; o[tp] = tot ? Math.round((100 * (got[tp] || 0)) / tot) : 0; }
   return o;
 }
-export async function allMistakesCount() { const all = await loadAllQuestionsP(); return all.filter((q) => S.q[q.id] && S.q[q.id].ok === false).length; }
+export async function allMistakesCount() { const m = await getQMap(); let c = 0; for (const id in S.q) { const e = S.q[id]; if (e && e.ok === false && m.q[id]) c++; } return c; }
 export async function overallAll() {
-  const all = await loadAllQuestionsP();
-  return all.length ? Math.round((100 * all.filter((q) => mastered(q.id)).length) / all.length) : 0;
+  const m = await getQMap();
+  let tot = 0, got = 0;
+  for (const tp in m.n) tot += m.n[tp] || 0;
+  for (const id in S.q) if (m.q[id] && mastered(id)) got++;
+  return tot ? Math.round((100 * got) / tot) : 0;
+}
+/* Profile from local state only (no network), used while/if the mastery map is unavailable. */
+export function profileLocal() {
+  return {
+    name: S.name || 'Player', lvl: lvlOf(S.pts), pts: S.pts, ans: S.ans, cor: S.cor,
+    streak: S.streak || 0, secs: Math.round(S.secs || 0), mis: undefined as any, mast: undefined as any,
+    year: S.year || 'y5', share: S.pshare !== false, tp: undefined as any, wk: weekCounts(),
+    sess: S.sess.slice(0, 6).map((s: any) => ({ m: s.mode === 'exam' ? 'x' : 'r', a: s.acc || 0, c: s.c || 0, n: s.n || 0, d: s.date || 0 })),
+    upd: { '.sv': 'timestamp' },
+  };
 }
 export async function buildProfile() {
   const tpAll = await topicPcts();
@@ -38,9 +61,9 @@ export async function buildProfile() {
     upd: { '.sv': 'timestamp' },
   };
 }
-export async function pushProfile() {
+export async function pushProfile(p?: any) {
   if (!S.accountKey || !S.uid || !DB.ok()) return;
-  try { await DB.put('/profiles/' + S.uid, await buildProfile()); } catch (e) {}
+  try { await DB.put('/profiles/' + S.uid, p || await buildProfile()); } catch (e) {}
 }
 export async function makeThumb() {
   try {
