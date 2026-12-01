@@ -1384,3 +1384,38 @@ input[type=search]:focus{border-color:var(--primary)}
 .lbv4 .lb4-ch{margin:-4px 0 10px 34px}
 .lbv4 .lb4-head{}
 .lbv4 .end{position:absolute;right:3px;top:50%;transform:translateY(-50%);display:flex}[dir=rtl] .lbv4 .end{right:auto;left:3px}
+
+/* ===== Subject / chapter picker (chbar) + subject cards */
+.fade:has(.tpv4) .chbar{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:16px 16px 18px;margin:16px 0 6px;border-radius:24px;border:1px solid rgba(122,162,255,.22);background:linear-gradient(160deg,rgba(59,120,255,.16),rgba(15,23,41,.55) 55%);box-shadow:0 18px 44px -22px rgba(47,107,255,.65),inset 0 1px 0 rgba(255,255,255,.07);counter-reset:chs;overflow:hidden}
+.fade:has(.tpv4) .chbar:before{content:"";position:absolute;right:-60px;top:-70px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(80,140,255,.28),transparent 70%);pointer-events:none}
+.fade:has(.tpv4) .chbar>*{position:relative}
+.fade:has(.tpv4) .chbar label{flex:1 1 100%;display:flex;align-items:center;gap:9px;font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#8fb0ff;margin-top:8px}
+.fade:has(.tpv4) .chbar label:first-child{margin-top:0}
+.fade:has(.tpv4) .chbar label:before{counter-increment:chs;content:counter(chs);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:11.5px;letter-spacing:0;color:#fff;background:linear-gradient(135deg,#3b78ff,#1f56e0);box-shadow:0 4px 12px -3px rgba(47,107,255,.8)}
+.fade:has(.tpv4) .chbar .chip.on{flex:0 1 auto;padding:11px 16px;border-radius:16px;font-size:13.5px;background:linear-gradient(135deg,rgba(59,120,255,.35),rgba(31,86,224,.18));border:1px solid rgba(122,162,255,.45);box-shadow:0 0 0 1px rgba(59,120,255,.15),0 10px 24px -14px rgba(47,107,255,.9)}
+.fade:has(.tpv4) .chbar .btn.ghost.sm{border-radius:14px}
+.fade:has(.tpv4) .chbar select{flex:1 1 100%;width:100%;min-height:54px;padding:10px 46px 10px 16px;border-radius:16px;font-size:14.5px;font-weight:800;color:var(--text);appearance:none;-webkit-appearance:none;border:1px solid rgba(122,162,255,.28);background-color:rgba(8,14,30,.55);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238fb0ff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),linear-gradient(135deg,rgba(59,120,255,.16),transparent);background-repeat:no-repeat;background-position:right 14px center,0 0;transition:border-color .15s,box-shadow .15s}
+[dir=rtl] .fade:has(.tpv4) .chbar select{padding:10px 16px 10px 46px;background-position:left 14px center,0 0}
+.fade:has(.tpv4) .chbar select:hover{border-color:rgba(122,162,255,.55)}
+.fade:has(.tpv4) .chbar select:focus{outline:0;border-color:#3b78ff;box-shadow:0 0 0 3px rgba(59,120,255,.28),0 10px 26px -12px rgba(47,107,255,.8)}
+[data-theme=light] .fade:has(.tpv4) .chbar select{background-color:rgba(255,255,255,.8)}
+.fade:has(.tpv4) .chbar select option{background:#0f1729;color:#fff}
+
+/* ===== Study topic selector variants */
+.tpv{display:grid;gap:10px}
+.tpv .check i{display:none}
+.tpv .check small{font-weight:600;font-size:12px}
+
+/* 4 carousel */
+.tpv4{display:flex!important;overflow-x:auto;gap:12px;scroll-snap-type:x mandatory;padding:4px 2px 14px;margin-inline:-4px;scrollbar-width:none}
+.tpv4::-webkit-scrollbar{display:none}
+.tpv4 .check{flex:0 0 150px;scroll-snap-align:start;position:relative;flex-direction:column;align-items:flex-start;gap:8px;padding:18px 14px 14px;min-height:132px;width:150px;border-radius:22px;background:linear-gradient(170deg,rgba(59,120,255,.16),rgba(15,23,41,.6));border:1px solid rgba(122,162,255,.22);overflow:hidden}
+.tpv4 .check span{font-size:14px;font-weight:800;line-height:1.35}
+.tpv4 .check:before{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.08)}
+.tpv4 .check.on{border-color:#3b78ff;transform:translateY(-3px);box-shadow:0 16px 34px -14px rgba(47,107,255,1);background:linear-gradient(170deg,rgba(59,120,255,.5),rgba(31,86,224,.2))}
+.tpv4 .check.on:before{background:linear-gradient(90deg,#3b78ff,#8cc0ff)}
+.tpv4 .check.on:after{content:"SELECTED";position:absolute;top:10px;inset-inline-end:10px;font-size:9px;font-weight:900;letter-spacing:.1em;padding:3px 7px;border-radius:99px;background:#3b78ff;color:#fff}
+.tpv2 .check span{padding-inline-end:30px}
+.tpv4 .check span{padding-top:16px}
+.tpv4 .check.on:after{content:"✓";top:10px;font-size:12px;letter-spacing:0;width:22px;height:22px;padding:0;display:grid;place-items:center;border-radius:50%}
+
