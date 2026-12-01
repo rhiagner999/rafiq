@@ -856,7 +856,7 @@ function ProgressTab({ ctx, arg }: { ctx: any; arg?: string }) {
 const ADMIN_KEYS = ['محمدعبدالله', 'محمدالشاذلي'];
 const isOwner = () => ADMIN_KEYS.includes(S.accountKey);
 const isAdminL = () => isOwner() || !!S.admFlag;
-const YCOL: any = { y1: '#2f6bff', y2: '#22c55e', y3: '#f59e0b', y4: '#ec4899', y5: '#a855f7' };
+const YCOL: any = { y1: '#1e50d8', y2: '#2f6bff', y3: '#5b8cff', y4: '#8fb0ff', y5: '#c3d3ff' };
 const QTYPE: any = { d: ['Definitions', 'تعريفات'], c: ['Complete', 'أكمل'], m: ['MCQ', 'اختيار'], t: ['True/False', 'صح/خطأ'], s: ['Short', 'مقالي'], x: ['Compare', 'مقارنة'] };
 function admPlayers(ADM: any) { return Object.keys(ADM.players || {}).map((k) => Object.assign({ uid: k }, ADM.players[k], { year: ADM.players[k].year || 'y5' })); }
 function admOn(p: any) { return Number(p.seen) > 0 && Date.now() - Number(p.seen) < 60000; }
@@ -890,7 +890,7 @@ function admOverview(ADM: any) {
   const YSH: any = { y1: ['Sec 1', 'أولى ثانوي'], y2: ['Sec 2', 'ثانية ثانوي'], y3: ['Sec 3', 'ثالثة ثانوي'], y4: ['Inst 1', 'أولى معهد'], y5: ['Inst 2', 'ثانية معهد'] };
   const byYear = YEARS.map((y) => ({ k: y.k, l: tr(YSH[y.k][0], YSH[y.k][1]), v: P.filter((p: any) => p.year === y.k).length, c: YCOL[y.k] }));
   const types: any = {}; ALL.forEach((q) => (types[q.t] = (types[q.t] || 0) + 1));
-  const tcol = ['#2f6bff', '#22c55e', '#f59e0b', '#a855f7', '#ef4444', '#14b8a6'];
+  const tcol = ['#1e50d8', '#2f6bff', '#5b8cff', '#8fb0ff', '#c3d3ff', '#6b7fb0'];
   const tItems = Object.keys(QTYPE).filter((k) => types[k]).map((k, i) => ({ l: tr(QTYPE[k][0], QTYPE[k][1]), v: types[k], c: tcol[i % 6] }));
   const days = []; for (let i = 6; i >= 0; i--) { const d = new Date(now - i * 864e5); const a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); days.push({ l: d.toLocaleDateString(S.ar ? 'ar-EG' : 'en-GB', { weekday: 'short' }), v: P.filter((p: any) => Number(p.seen) >= a && Number(p.seen) < a + 864e5).length, c: 'var(--primary)' }); }
   const top = P.slice().sort((a: any, b: any) => (b.pts || 0) - (a.pts || 0)).slice(0, 5);
@@ -942,7 +942,7 @@ function Admin({ ctx }: { ctx: any }) {
     } catch (e) { ADM.current.players = ADM.current.players || {}; toast('<div>' + tr('Could not load data', 'تعذر تحميل البيانات') + '</div>', 3000); }
     bump();
   };
-  useEffect(() => { if (all && isAdminL()) refresh(); }, [all]);
+  useEffect(() => { if (isAdminL() && !ADM.current.players) refresh(); }, [all]);
   useEffect(() => {
     const uid = ADM.current.uid; if (!uid) { setMember(null); return; }
     (async () => {
@@ -954,7 +954,6 @@ function Admin({ ctx }: { ctx: any }) {
       setMember({ uid, P, I: I || {}, p });
     })();
   }, [ADM.current.uid, n]);
-  if (!all) return <Skel />;
   if (!isAdminL()) {
     return <HtmlShell ctx={ctx} html={'<div class="fade"><div class="card empty mt2"><h2>' + icH('shield') + '</h2><p>' + tr('This area is for administrators only.', 'هذه المنطقة للمشرفين فقط.') + '</p><p class="sub">' + tr('Your account key', 'مفتاح حسابك') + ': <code>' + esc(S.accountKey || '—') + '</code></p></div></div>'} bump={bump} />;
   }
@@ -1007,9 +1006,9 @@ function Admin({ ctx }: { ctx: any }) {
     return <HtmlShell ctx={ctx} html={head + profileView(member.P, member.I, { own: false, online: admOn(p) }).replace('<div class="fade pf">', '<div class="fade pf mt2">')} bump={bump} />;
   }
   if (A.uid) return <Skel />;
-  const body = !A.players ? '<div class="sk mt2" style="height:260px"></div>' :
+  const body = !A.players || (!all && (A.tab === 'overview' || A.tab === 'content')) ? '<div class="sk mt2" style="height:260px"></div>' :
     A.tab === 'overview' ? admOverview(A) : A.tab === 'members' ? admMembersH(A) : A.tab === 'boards' ? admBoardsH(A) : A.tab === 'content' ? admContentH(A) : admNotifyH(A);
-  const html = '<div class="fade"><div class="row sb" style="flex-wrap:wrap;gap:10px"><div><h1>' + icH('shield-check') + ' ' + tr('Admin Panel', 'لوحة الإدارة') + '</h1><div class="sub">' + tr('Platform overview and member management', 'نظرة شاملة على المنصة وإدارة الأعضاء') + '</div></div><button class="btn ghost sm" data-act="admref">' + tr('Refresh', 'تحديث') + '</button></div><div class="mt">' + admTabs(A) + '</div>' + body + '</div>';
+  const html = '<div class="fade adm"><div class="row sb" style="flex-wrap:wrap;gap:10px"><div><h1>' + icH('shield-check') + ' ' + tr('Admin Panel', 'لوحة الإدارة') + '</h1><div class="sub">' + tr('Platform overview and member management', 'نظرة شاملة على المنصة وإدارة الأعضاء') + '</div></div><button class="btn ghost sm" data-act="admref">' + tr('Refresh', 'تحديث') + '</button></div><div class="mt">' + admTabs(A) + '</div>' + body + '</div>';
   return <HtmlShell ctx={ctx} html={html} bump={bump} bind={(root) => {
     const q = root.querySelector('#admq') as HTMLInputElement | null;
     if (q) q.oninput = (e: any) => { A.q = e.target.value; const pos = e.target.selectionStart; bump(); setTimeout(() => { const nq = document.getElementById('admq') as HTMLInputElement | null; if (nq) { nq.focus(); try { nq.setSelectionRange(pos, pos); } catch (x) {} } }, 0); };
