@@ -1,5 +1,5 @@
 /* RAFIQ service worker (Next.js build) — bump CACHE on shell changes */
-const CACHE = 'rafiq-next-v15';
+const CACHE = 'rafiq-next-v16';
 const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
