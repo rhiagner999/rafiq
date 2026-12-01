@@ -1204,3 +1204,33 @@ input[type=search]:focus{border-color:var(--primary)}
 .rf-res b{display:block;font-weight:600;font-size:14px;line-height:1.6;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .rf-res .rf-mini{margin-top:4px}
 @media (prefers-reduced-motion:reduce){.rf-loading i{animation:none}}
+
+/* ---- my flashcards page polish (scoped to .fcmine) ---- */
+.fcmine .fcseg{max-width:none;display:grid;grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
+.fcmine .fcseg button{padding:8px 2px;font-size:12.5px;line-height:1.25;white-space:normal;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center}
+.fcmine .fcstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fcmine .fcstats .li{flex-direction:column;align-items:flex-start;gap:0;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-md);background:linear-gradient(160deg,var(--surface-2),var(--surface))}
+.fcmine .fcstats .li:last-child{border:1px solid var(--border)}
+.fcmine .fcstats .li .t{display:flex;flex-direction:column-reverse;gap:2px;width:100%}
+.fcmine .fcstats .li .t b{font-size:26px;line-height:1.1;color:var(--text)}
+.fcmine .fcstats .li:nth-child(2) .t b{color:var(--warn)}
+.fcmine .fcstats .li:nth-child(4) .t b{color:var(--ok)}
+.fcmine .fcstats .li .t span{font-size:12.5px}
+.fcmine .fcnote{font-size:12.5px;line-height:1.6;padding:10px 12px;border-radius:var(--r-md);background:var(--surface-2);border:1px dashed var(--border-2)}
+.fcmine .fcacts{display:grid;grid-template-columns:1fr 1fr;gap:10px!important}
+.fcmine .fcacts .btn{width:100%;justify-content:center}
+.fcmine .fcacts .btn:first-child{grid-column:1/-1}
+.fcmine .fcfilt{grid-template-columns:1fr 1fr;gap:10px}
+.fcmine .fcfilt #fqs{grid-column:1/-1}
+.fcmine .fcc{padding:14px 16px;border-inline-start:4px solid var(--border-2)}
+.fcmine .fcc.st-new{border-inline-start-color:var(--ok)}
+.fcmine .fcc.st-due{border-inline-start-color:var(--warn)}
+.fcmine .fcc.st-done{border-inline-start-color:var(--primary)}
+.fcmine .fcc .fcq2{display:block;font-size:16px;line-height:1.5;margin-top:2px}
+.fcmine .fcc .fca2{margin-top:6px;line-height:1.6}
+.fcmine .fcc>.row{align-items:stretch}
+.fcmine .fcc .fcca{width:100%;justify-content:flex-end;padding-top:10px;margin-top:4px;border-top:1px solid var(--border)}
+@media(min-width:700px){.fcmine .fcstats{grid-template-columns:repeat(4,minmax(0,1fr))}.fcmine .fcacts{display:flex}.fcmine .fcacts .btn{width:auto}.fcmine .fcfilt{grid-template-columns:2fr 1fr 1fr}.fcmine .fcfilt #fqs{grid-column:auto}}
+/* flashcards tab bar: fit all 4 tabs on every flashcard tab */
+.fcseg{max-width:none;display:grid;grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
+.fcseg button{padding:8px 2px;font-size:12.5px;line-height:1.25;white-space:normal;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center}
