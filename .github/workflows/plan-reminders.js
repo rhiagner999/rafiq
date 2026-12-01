@@ -34,8 +34,23 @@ async function send(name, filters, headings, contents) {
 }
 
 const jobs = [];
+// daily reminder at each user's chosen study hour (tag plan_hour, set by the app)
+jobs.push(send('plan-daily',
+  [
+    { field: 'tag', key: 'plan_on', relation: '=', value: '1' },
+    { operator: 'AND' },
+    { field: 'tag', key: 'plan_hour', relation: '=', value: String(hour) }
+  ],
+  { en: 'Your plan for today is waiting 📚', ar: 'مهام خطتك للنهاردة مستنياك 📚' },
+  { en: 'Open Rafiq and close today\'s tasks.', ar: 'افتح رفيق وخلّص مهام النهاردة.' }
+));
+// legacy devices without plan_hour keep the old 19:00 default
 if (hour === 19) jobs.push(send('plan-daily',
-  [{ field: 'tag', key: 'plan_on', relation: '=', value: '1' }],
+  [
+    { field: 'tag', key: 'plan_on', relation: '=', value: '1' },
+    { operator: 'AND' },
+    { field: 'tag', key: 'plan_hour', relation: 'not_exists' }
+  ],
   { en: 'Your plan for today is waiting 📚', ar: 'مهام خطتك للنهاردة مستنياك 📚' },
   { en: 'Open Rafiq and close today\'s tasks.', ar: 'افتح رفيق وخلّص مهام النهاردة.' }
 ));
