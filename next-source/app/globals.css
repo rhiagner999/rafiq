@@ -1364,3 +1364,23 @@ input[type=search]:focus{border-color:var(--primary)}
 .bb-q:before,.bb-fc:before,.bb-an:before{background:linear-gradient(90deg,var(--bb),#7ab2ff,#38e0ff)!important}
 .bb-abar i{background:linear-gradient(90deg,var(--bb),#7ab2ff)!important}
 .bb-mm:before{background:linear-gradient(90deg,#7ab2ff,var(--bb),#38e0ff)!important}
+
+/* ===== Leaderboard: the race */
+.lbv{margin-top:6px}
+.lbv .tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;background:rgba(47,107,255,.25);color:#9cc0ff;margin-inline-start:4px}
+.lbv em{font-style:normal;font-weight:800}
+.lbv .rk{font-weight:800;color:#8fb0ff;min-width:24px;text-align:center}
+.lbv4 .lb4-head{display:flex;justify-content:space-between;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8fb0ff;margin:2px 4px 12px}
+.lbv4 .lb4-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.lbv4 .lb4-row .rk{min-width:26px;font-size:17px}
+.lbv4 .trk{flex:1;position:relative;height:44px;border-radius:99px;background:rgba(122,162,255,.07);display:flex;align-items:center;min-width:0}
+.lbv4 .trk i{display:flex;align-items:center;height:100%;border-radius:99px;background:linear-gradient(90deg,rgba(31,86,224,.5),#3b78ff);padding-inline:16px 40px;min-width:0;box-sizing:border-box;position:relative}
+.lbv4 .top .trk i{background:linear-gradient(90deg,#1f56e0,#6aa2ff);box-shadow:0 0 26px -4px rgba(59,120,255,.9)}
+.lbv4 .trk i b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.lbv4 .end{position:absolute;display:flex}
+.lbv4 .trk i{}
+.lbv4 .lb4-row em{min-width:44px;text-align:end;font-size:13px}
+.lbv4 .me .trk{box-shadow:0 0 0 2px #3b78ff}
+.lbv4 .lb4-ch{margin:-4px 0 10px 34px}
+.lbv4 .lb4-head{}
+.lbv4 .end{position:absolute;right:3px;top:50%;transform:translateY(-50%);display:flex}[dir=rtl] .lbv4 .end{right:auto;left:3px}

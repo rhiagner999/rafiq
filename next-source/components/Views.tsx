@@ -174,6 +174,36 @@ function lbRows(list: any[], meUid: string, key: string, ch?: boolean) {
   const mi = list.findIndex((x) => x.uid === meUid);
   return list.map((p, i) => '<div class="lrow' + (p.uid === meUid ? ' me' : '') + (i === 0 ? ' top' : '') + '" data-act="pv" data-u="' + esc(p.uid) + '" title="' + esc(tr('View profile', 'عرض البروفايل')) + '"><span class="rank r' + (i < 3 ? i + 1 : '') + '">' + (i + 1) + '</span>' + avatarH(p.name, '', p.on === undefined ? undefined : !!p.on, p.av, p.avm ? p.uid : null) + '<div class="n">' + esc(p.name) + (i === 0 ? icH('crown', 'crown') : '') + (p.uid === meUid ? ' <span class="tag">You</span>' : '') + '<small>Level ' + (p.lvl || lvlOf(p[key] || 0)) + '</small></div><div class="p">' + (p[key] || 0) + '<small>pts</small></div>' + (ch && mi > 0 && i === mi - 1 && p.on && (p.pts || 0) - (list[mi].pts || 0) <= CH_GAP ? '<button class="btn sm" data-act="chal" data-u="' + esc(p.uid) + '" data-n="' + esc(p.name) + '">⚔ Challenge</button>' : '') + '</div>').join('');
 }
+
+function lbV(n: number, list: any[], meUid: string, wk: boolean) {
+  const mx = Math.max(1, ...list.map((p) => p.pts || 0));
+  const av = (p: any, sz?: string) => '<span class="lbav ' + (sz || '') + '">' + avatarH(p.name, '', p.on === undefined ? undefined : !!p.on, p.av, p.avm ? p.uid : null) + '</span>';
+  const nm = (p: any) => esc(p.name) + (p.uid === meUid ? ' <span class="tag">You</span>' : '');
+  const go = (p: any) => ' data-act="pv" data-u="' + esc(p.uid) + '"';
+  const mi = list.findIndex((x) => x.uid === meUid);
+  const me = mi >= 0 ? list[mi] : null;
+  const medal = ['🥇', '🥈', '🥉'];
+  if (n === 1) {
+    const o = [1, 0, 2].filter((i) => list[i]);
+    const pod = '<div class="lb1-pod">' + o.map((i) => { const p = list[i]; return '<div class="lb1-col c' + (i + 1) + (p.uid === meUid ? ' me' : '') + '"' + go(p) + '>' + (i === 0 ? '<i class="lb1-crown">' + icH('crown', 'crown') + '</i>' : '') + av(p, i === 0 ? 'xl' : 'lg') + '<b>' + nm(p) + '</b><em>' + (p.pts || 0) + ' pts</em><div class="lb1-bar"><span>' + (i + 1) + '</span></div></div>'; }).join('') + '</div>';
+    const rest = list.slice(3).map((p, k) => '<div class="lb1-row' + (p.uid === meUid ? ' me' : '') + '"' + go(p) + '><span class="rk">' + (k + 4) + '</span>' + av(p) + '<b>' + nm(p) + '</b><em>' + (p.pts || 0) + '</em></div>').join('');
+    return '<div class="lbv lbv1">' + pod + '<div class="lb1-list">' + rest + '</div></div>';
+  }
+  if (n === 2) {
+    const hero = me ? '<div class="lb2-me"><div class="rk">#' + (mi + 1) + '</div><div class="tx"><small>' + tr('Your rank', 'ترتيبك') + '</small><b>' + (me.pts || 0) + ' <span>pts</span></b>' + (mi > 0 ? '<i>' + ((list[mi - 1].pts || 0) - (me.pts || 0)) + ' ' + tr('pts to reach #' + mi, 'نقطة للوصول للمركز ' + mi) + '</i>' : '<i>' + tr('You are leading', 'انت في الصدارة') + '</i>') + '</div>' + av(me, 'lg') + '</div>' : '';
+    const rows = list.map((p, i) => '<div class="lb2-row' + (p.uid === meUid ? ' me' : '') + '"' + go(p) + '><span class="rk">' + (i + 1) + '</span>' + av(p) + '<div class="m"><b>' + nm(p) + '</b><div class="tr"><i style="width:' + Math.max(6, Math.round(((p.pts || 0) / mx) * 100)) + '%"></i></div></div><em>' + (p.pts || 0) + '</em></div>').join('');
+    return '<div class="lbv lbv2">' + hero + '<div class="lb2-list">' + rows + '</div></div>';
+  }
+  if (n === 3) {
+    const t = list[0];
+    const spot = t ? '<div class="lb3-spot"' + go(t) + '><div class="gl"></div><i class="lb3-tag">👑 ' + tr('Champion', 'البطل') + '</i>' + av(t, 'xl') + '<b>' + nm(t) + '</b><div class="pp">' + (t.pts || 0) + '<small>pts</small></div></div>' : '';
+    const two = [1, 2].filter((i) => list[i]).map((i) => { const p = list[i]; return '<div class="lb3-mini' + (p.uid === meUid ? ' me' : '') + '"' + go(p) + '><span class="md">' + medal[i] + '</span>' + av(p, 'lg') + '<b>' + nm(p) + '</b><em>' + (p.pts || 0) + ' pts</em></div>'; }).join('');
+    const rest = list.slice(3).map((p, k) => '<div class="lb3-row' + (p.uid === meUid ? ' me' : '') + '"' + go(p) + '><span class="rk">' + (k + 4) + '</span>' + av(p) + '<b>' + nm(p) + '</b><em>' + (p.pts || 0) + '</em></div>').join('');
+    return '<div class="lbv lbv3">' + spot + '<div class="lb3-two">' + two + '</div><div class="lb3-rest">' + rest + '</div></div>';
+  }
+  const rows = list.map((p, i) => '<div class="lb4-row' + (p.uid === meUid ? ' me' : '') + (i === 0 ? ' top' : '') + '"' + go(p) + '><span class="rk">' + (i < 3 ? medal[i] : i + 1) + '</span><div class="trk"><i style="width:' + Math.max(64, Math.round(((p.pts || 0) / mx) * 100)) + '%"><b>' + nm(p) + '</b><span class="end">' + av(p) + '</span></i></div><em>' + (p.pts || 0) + '</em></div>' + (!wk && mi > 0 && i === mi - 1 && p.on && (p.pts || 0) - (list[mi].pts || 0) <= CH_GAP ? '<div class="lb4-ch"><button class="btn sm" data-act="chal" data-u="' + esc(p.uid) + '" data-n="' + esc(p.name) + '">⚔ Challenge</button></div>' : '')).join('');
+  return '<div class="lbv lbv4"><div class="lb4-head"><span>' + tr('The race', 'السباق') + '</span><span>' + (wk ? tr('This week', 'الأسبوع') : tr('All-time', 'كل الوقت')) + '</span></div>' + rows + '</div>';
+}
 async function loadBoardRaw(weekly: boolean) {
   const o = (await DB.get('/players')) || {};
   let l = Object.keys(o).map((k) => Object.assign({ uid: k }, o[k])).filter((p: any) => (p.year || 'y5') === curYear());
@@ -600,9 +630,9 @@ function Board({ ctx, arg }: { ctx: any; arg?: string }) {
   if (!all) return <Skel />;
   let body: string;
   if (err && !list) {
-    body = '<div class="empty"><p>' + tr('The shared leaderboard is temporarily unavailable. Check your connection and try again.', 'لوحة المتصدرين المشتركة غير متاحة مؤقتًا. تأكد من اتصال الإنترنت وحاول مرة أخرى.') + '</p><button class="btn" data-go="settings">' + tr('Open Settings', 'افتح الإعدادات') + '</button></div>' + lbRows([{ uid: S.uid, name: S.name || 'You', pts: wk ? S.week.p : S.pts, lvl: lvlOf(S.pts) }], S.uid, 'pts');
+    body = '<div class="empty"><p>' + tr('The shared leaderboard is temporarily unavailable. Check your connection and try again.', 'لوحة المتصدرين المشتركة غير متاحة مؤقتًا. تأكد من اتصال الإنترنت وحاول مرة أخرى.') + '</p><button class="btn" data-go="settings">' + tr('Open Settings', 'افتح الإعدادات') + '</button></div>' + lbV(4, [{ uid: S.uid, name: S.name || 'You', pts: wk ? S.week.p : S.pts, lvl: lvlOf(S.pts) }], S.uid, wk);
   } else if (!list) body = '<div class="sk" style="height:260px"></div>';
-  else body = (list.length ? lbRows(list, S.uid, 'pts', !wk) : '<div class="empty">No players yet</div>') + (wk ? '' : '<div class="note mt">⚔ ' + tr('You can challenge only the player directly above you, if he is Online and within ' + CH_GAP + ' pts. Declining a challenge costs 10 pts.', 'تقدر تتحدى اللي فوقك مباشرة لو الفرق ≤ ' + CH_GAP + ' نقطة. رفض التحدي = خصم 10 نقاط.') + '</div>');
+  else body = (list.length ? (lbV(4, list, S.uid, wk)) : '<div class="empty">No players yet</div>') + (wk ? '' : '<div class="note mt">⚔ ' + tr('You can challenge only the player directly above you, if he is Online and within ' + CH_GAP + ' pts. Declining a challenge costs 10 pts.', 'تقدر تتحدى اللي فوقك مباشرة لو الفرق ≤ ' + CH_GAP + ' نقطة. رفض التحدي = خصم 10 نقاط.') + '</div>');
   const html = '<div class="fade"><h1>Global Leaderboard</h1><div class="sub">Top 10 players<span class="ar ar-opt"> · أعلى ١٠ لاعبين</span></div><div class="seg mt" style="max-width:300px"><button class="' + (wk ? '' : 'on') + '" data-go="board" data-arg="all">All-time</button><button class="' + (wk ? 'on' : '') + '" data-go="board" data-arg="week">This week</button></div><div class="card mt2" id="lb">' + body + '</div></div>';
   return <HtmlShell ctx={ctx} html={html} bump={bump} />;
 }
