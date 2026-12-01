@@ -1,0 +1,13 @@
+name: Plan reminders
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7 * * * *'
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send due plan reminders via OneSignal
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+        run: node "$GITHUB_WORKSPACE/.github/workflows/plan-reminders.js"
