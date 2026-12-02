@@ -1,0 +1,259 @@
+// @ts-nocheck
+/* My Plan (خطتي) — vendored from the Dec-1 2026 chunk patches (631641c + 91aea4c) and
+   ported into source so rebuilds keep it. Dep map: r -> lib/store, M -> ctx.meta, J -> startSession. */
+import { S, save, esc, toast, tr } from './store';
+import { RF } from './features';
+
+const r = { S, UN: save, UQ: esc, oR: toast, tr };
+let J: any = null;
+let MREF: any = null;
+const M: any = new Proxy({}, { get: (_t, k) => (MREF ? (MREF() || {})[k] : undefined) });
+
+export const PL=(()=>{
+const AD='٠١٢٣٤٥٦٧٨٩';
+const isAr=()=>r.tr("a","b")==="b";
+const nz=x=>{x=String(x);return isAr()?x.replace(/\d/g,q=>AD[q]):x};
+const esc=x=>r.UQ(String(x==null?"":x));
+const T2=(en,ar)=>r.tr(en,ar);
+const DNA=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+const DNE=['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
+const DSA=['س','ح','ن','ث','ر','خ','ج'];
+const DSE=['Sa','Su','Mo','Tu','We','Th','Fr'];
+const MNA=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const MNE=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dn=i=>isAr()?DNA[i]:DNE[i];
+const dsh=i=>isAr()?DSA[i]:DSE[i];
+const mn=i=>isAr()?MNA[i]:MNE[i];
+const pad=x=>(x<10?'0':'')+x;
+const ds=d0=>d0.getFullYear()+'-'+pad(d0.getMonth()+1)+'-'+pad(d0.getDate());
+const pd=s0=>{const a=String(s0).split('-');return new Date(+a[0],+a[1]-1,+a[2])};
+const add=(s0,k)=>{const d0=pd(s0);d0.setDate(d0.getDate()+k);return ds(d0)};
+const today=()=>ds(new Date());
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const sidx=s0=>(pd(s0).getDay()+1)%7;
+const wstart=s0=>add(s0,-sidx(s0));
+const tmin=s0=>{const a=String(s0||'0:0').split(':');return (+a[0]||0)*60+(+a[1]||0)};
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const f12=s0=>{const m=tmin(s0),h=Math.floor(m/60),mi=m%60;const ap=h>=12?T2('PM','م'):T2('AM','ص');return nz((h%12||12)+':'+pad(mi))+' '+ap};
+const dlabel=s0=>{const d0=pd(s0);return dn(sidx(s0))+' '+nz(d0.getDate())+' '+mn(d0.getMonth())};
+const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const st={sel:null,wk:null,sheet:null,form:null};
+const P0=()=>{let p=r.S.plan;if(!p||typeof p!=='object'||Array.isArray(p)){p=r.S.plan={v:1}}
+ if(!Array.isArray(p.ex))p.ex=[];if(!Array.isArray(p.tk))p.tk=[];if(!Array.isArray(p.ins))p.ins=[];if(!p.set||typeof p.set!=='object')p.set={st:'17:00'};return p};
+const COL={study:'#2f6bff',inst:'#7b8aa8',exam:'#ef4444',rev:'#f59e0b',done:'#22c55e'};
+let tagT=null;
+const save=()=>{try{r.UN()}catch(e){}clearTimeout(tagT);tagT=setTimeout(()=>{try{PL.tags()}catch(e){}},1200)};
+/* ---- chapters / mastery ---- */
+let t2c=null;
+const topicMap=()=>{if(t2c)return t2c;t2c={};Object.keys(M.CHAPTERS).forEach(c=>{M.CHAPTERS[c].topics.forEach(t=>{t2c[t]=c})});return t2c};
+const subOf=c=>M.CHAPTERS[c]&&M.CHAPTERS[c].sub;
+const subName=k=>M.SUBJECTS[k]?(isAr()?M.SUBJECTS[k].ar:M.SUBJECTS[k].en):k;
+const chNum=c=>{const k=subOf(c);const a=R(k);return a.indexOf(String(c))+1};
+const chShort=c=>{const ch=M.CHAPTERS[c];if(!ch)return'?';const nm=(isAr()?ch.ar:ch.en).split('·')[1];return T2('Ch ','ش ')+nz(chNum(c))+(nm?' · '+nm.trim():'')};
+const chTag=c=>T2('Ch','ف')+nz(chNum(c));
+const poolOf=c=>{if(!M.CHAPTERS[c])return[];const tp=M.CHAPTERS[c].topics;return j.filter(q=>tp.includes(q.tp))};
+const stat=c=>{let seen=0,cc=0,ww=0;const pl=poolOf(c);pl.forEach(q=>{const x=r.S.q[q.id];if(x&&(x.n||0)>0){seen++;cc+=x.c||0;ww+=x.w||0}});return{tot:pl.length,seen,acc:(cc+ww)?cc/(cc+ww):null,n:cc+ww}};
+const ready=c=>{const s0=stat(c);if(!s0.tot)return 0;const cov=s0.seen/s0.tot;const acc=s0.acc==null?0:s0.acc;return Math.round(100*(cov*0.6+acc*0.4))};
+const weight=c=>{const s0=stat(c);if(s0.acc==null||s0.n<5)return 1.6;return 1+(1-s0.acc)*2.2};
+const exReady=e=>{const a=(e.chs||[]);return a.length?Math.round(a.reduce((z,c)=>z+ready(c),0)/a.length):0};
+/* ---- tasks ---- */
+const busy=(p,date,from,to)=>{const dow=sidx(date);const a=tmin(from),b=tmin(to);
+ const L=[];p.ins.forEach(i=>{if(i.dow===dow)L.push([tmin(i.from),tmin(i.to)])});
+ p.ex.forEach(e=>{if(e.date===date)L.push([tmin(e.from),tmin(e.to)])});
+ p.tk.forEach(t=>{if(t.date===date&&t.from&&t.to)L.push([tmin(t.from),tmin(t.to)])});
+ return L.some(z=>a<z[1]&&b>z[0])};
+const slot=(p,date,dur)=>{let s0=tmin(p.set.st||'17:00');for(let k=0;k<20;k++){const e=s0+dur;if(e<=23*60+30&&!busy(p,date,hm(s0),hm(e)))return[hm(s0),hm(e)];s0+=30;if(s0+dur>23*60+30)break}
+ const e=tmin(p.set.st||'17:00');return[hm(e),hm(e+dur)]};
+const minsFor=g=>Math.max(30,Math.round(g*1.5/15)*15);
+function plan(ex){const p=P0();
+ p.tk=p.tk.filter(t=>!(t.ex===ex.id&&!t.ok));
+ const t0=today();const eve=add(ex.date,-1);const chs=(ex.chs||[]).filter(c=>M.CHAPTERS[c]);
+ if(!chs.length)return 0;
+ const last=add(ex.date,-2);let n=diff(t0,last)+1;if(n<0)n=0;
+ const made=[];
+ const mk=(o)=>{const t={id:uid(),ex:ex.id,sub:ex.sub,ok:0,done:0};Object.assign(t,o);p.tk.push(t);made.push(t);return t};
+ if(n>0){const W=chs.map(c=>({c,w:weight(c),k:1}));const S=Math.min(n*2,Math.max(chs.length,n));
+  for(let z=chs.length;z<S;z++){let b=W[0],bv=-1;W.forEach(x=>{const v=x.w/(x.k+0.5);if(v>bv){bv=v;b=x}});b.k++}
+  const first=W.slice().sort((a,b)=>b.w-a.w);const seq=[];first.forEach(x=>seq.push({c:x.c,rv:0,w:x.w}));
+  for(let pass=2;pass<=3;pass++){first.forEach(x=>{if(x.k>=pass)seq.push({c:x.c,rv:1,w:x.w})})}
+  seq.forEach((q,idx)=>{const day=add(t0,Math.min(n-1,Math.floor(idx*n/seq.length)));
+   const tot=poolOf(q.c).length||20;const g=q.rv?Math.min(10,tot):Math.max(10,Math.min(tot,Math.round(14+4*(q.w-1)*2),30));
+   const sl=slot(p,day,minsFor(g));
+   mk({type:q.rv?'rev':'study',ch:q.c,date:day,from:sl[0],to:sl[1],goal:g})})}
+ if(diff(t0,eve)>=0){const sl=slot(p,eve,30);mk({type:'eve',chs:chs.slice(),date:eve,from:sl[0],to:sl[1],goal:15})}
+ return made.length}
+/* ---- progress hook ---- */
+function onAns(q){try{const p=r.S.plan;if(!p||!Array.isArray(p.tk)||!p.tk.length)return;const ch=topicMap()[q.tp];if(!ch)return;const t0=today();let ch2=0;
+ p.tk.forEach(t=>{if(t.ok||t.date>t0)return;if(t.date<t0&&!t.late)return;if(!(t.ch==ch||(t.chs&&t.chs.includes(ch))))return;t.done=(t.done||0)+1;if(t.done>=t.goal){t.ok=1;t.at=Date.now();ch2=1}});
+ if(ch2){try{r.oR("<div>"+T2("Plan task done ✓","خلصت مهمة من خطتك ✓")+"</div>",3500)}catch(e){}}
+ r.UN()}catch(e){}}
+/* ---- push ---- */
+function ymd(s0){return +s0.replace(/-/g,'')}
+function tags(){const p=r.S.plan;if(!p)return;const t0=today();const up=p.ex.filter(e=>e.date>t0).sort((a,b)=>a.date<b.date?-1:1);
+ const o={plan_end:0,eve1:0,eve2:0,eve3:0};let end=0;p.tk.forEach(t=>{if(!t.ok&&t.date>=t0)end=Math.max(end,ymd(t.date))});up.forEach(e=>{end=Math.max(end,ymd(e.date))});o.plan_end=end;
+ up.slice(0,3).forEach((e,i)=>{o['eve'+(i+1)]=ymd(add(e.date,-1))});
+ o.lang=isAr()?'ar':'en';
+ const w=window;w.OneSignalDeferred=w.OneSignalDeferred||[];w.OneSignalDeferred.push(async function(O){try{if(r.S.uid&&O.login&&(!O.User||O.User.externalId!==r.S.uid))await O.login(r.S.uid);O.User&&O.User.addTags&&O.User.addTags(Object.assign({},o,{plan_on:end>=ymd(t0)?'1':'0'}))}catch(e){}})}
+function pushAsk(){const w=window;w.OneSignalDeferred=w.OneSignalDeferred||[];w.OneSignalDeferred.push(async function(O){try{if(O.Notifications&&O.Notifications.requestPermission)await O.Notifications.requestPermission();else await O.Slidedown.promptPush();try{r.S.uid&&O.login&&await O.login(r.S.uid)}catch(e){}tags();r.oR("<div>"+T2("Reminders enabled on this device","التذكيرات اتفعلت على الجهاز ده")+"</div>",3e3)}catch(e){r.oR("<div>"+T2("Could not enable notifications here","مقدرناش نفعّل الإشعارات هنا")+"</div>",3e3)}})}
+/* ---- helpers for UI ---- */
+const startQ=(pool,goal,mode)=>{const wrong=[],unseen=[],rest=[];pool.forEach(q=>{const x=r.S.q[q.id];if(x&&x.ok===false)wrong.push(q);else if(!x||!(x.n>0))unseen.push(q);else rest.push(q)});
+ const sh=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const z=Math.floor(Math.random()*(k+1));[a[k],a[z]]=[a[z],a[k]]}return a};
+ const out=sh(wrong).concat(sh(unseen)).concat(sh(rest)).slice(0,goal);J(sh(out),mode||'review',out.length)};
+const taskTitle=t=>{if(t.type==='eve')return T2('Pre-exam review & quiz','مراجعة وكويز قبل الامتحان');
+ if(t.type==='rev')return T2('Review: ','مراجعة: ')+chShort(t.ch);return T2('Study: ','مذاكرة: ')+chShort(t.ch)};
+const kind=t=>t.ok?'done':(t.type==='rev'?'rev':'study');
+const css=`.pl{max-width:760px;margin:0 auto;padding-bottom:90px}
+.pl .plbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px}
+.pl .plnav{width:36px;height:36px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;font-size:17px;cursor:pointer;color:var(--text)}
+.pl .plcard{background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--border);border-radius:18px;padding:14px;box-shadow:var(--sh)}
+.pl .plgrid{display:flex;gap:2px;align-items:flex-start}
+.pl .plhrs{width:22px;flex:none}.pl .plhrs div{font-size:10px;color:var(--faint);text-align:center;box-sizing:border-box}
+.pl .plcol{flex:1;min-width:0}
+.pl .plhead{text-align:center;margin-bottom:6px;cursor:pointer}.pl .plhead small{display:block;font-size:11px;color:var(--muted)}
+.pl .plhead b{display:block;font-size:15px;padding:2px 0;border-radius:10px}
+.pl .plhead.today b{background:var(--primary);color:#fff;box-shadow:0 6px 14px -4px var(--primary-glow)}.pl .plhead.sel b{outline:2px solid var(--primary)}
+.pl .plbody{position:relative;border-radius:9px;background-image:repeating-linear-gradient(var(--border) 0 1px,transparent 1px var(--plh))}
+.pl .plbody.today{background-color:var(--primary-soft)}
+.pl .plblk{position:absolute;left:2px;right:2px;border-radius:8px;font-size:9.5px;font-weight:700;line-height:1.15;padding:2px;overflow:hidden;color:#fff;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+.pl .plnow{position:absolute;left:0;right:0;height:2px;background:#ff5a5a;z-index:3}.pl .plnow:before{content:"";position:absolute;right:-3px;top:-4px;width:9px;height:9px;border-radius:50%;background:#ff5a5a}
+.pl .pllg{display:flex;gap:6px;flex-wrap:wrap;margin:10px 2px 0}.pl .pllg span{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);background:var(--surface-2);border:1px solid var(--border);border-radius:99px;padding:4px 10px}.pl .pllg i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.pl h2.plh{font-size:15px;font-weight:800;margin:20px 2px 10px;display:flex;justify-content:space-between;align-items:center}.pl h2.plh span{font-size:12px;color:var(--muted);font-weight:500}
+.pl .pltk{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)}.pl .pltk:first-child{border-top:0}
+.pl .plck{width:22px;height:22px;border-radius:7px;border:2px solid var(--border-2);flex:none;display:grid;place-items:center;font-size:13px;font-weight:900}.pl .plck.on{background:var(--ok);border-color:var(--ok);color:#04210f}
+.pl .plchip{font-size:11px;padding:3px 9px;border-radius:99px;background:var(--primary-soft);color:var(--primary);border:1px solid var(--primary-soft);white-space:nowrap;cursor:pointer}.pl .plchip.g{background:var(--ok-soft);color:var(--ok)}.pl .plchip.r{background:var(--bad-soft);color:var(--bad)}.pl .plchip.y{background:var(--warn-soft);color:var(--warn)}
+.pl .plbtn{background:var(--rf-grad-btn,var(--primary));color:#fff;border-radius:14px;padding:12px;text-align:center;font-weight:700;cursor:pointer;border:0;width:100%;font-size:14px}
+.pl .plbtn.gh{background:transparent;border:1px solid var(--border-2);color:var(--text)}.pl .plbtn.rd{background:transparent;border:1px solid rgba(239,68,68,.4);color:var(--bad)}
+.pl .plbar2{height:6px;background:var(--surface-3);border-radius:9px;overflow:hidden}.pl .plbar2 u{display:block;height:100%;background:var(--primary);border-radius:9px}
+.pl .pleve{background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(239,68,68,.16));border:1px solid rgba(245,158,11,.4);border-radius:18px;padding:13px;margin-bottom:12px}
+.pl .plring{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin:0 auto}.pl .plring b{width:44px;height:44px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:17px;font-weight:800}
+.pl .pltiles{display:flex;gap:8px}.pl .pltile{flex:1;min-width:0;text-align:center;padding:12px 4px;cursor:pointer}
+.pl .plfab{position:fixed;bottom:84px;inset-inline-start:18px;width:54px;height:54px;border-radius:18px;background:var(--rf-grad-btn,var(--primary));display:grid;place-items:center;font-size:28px;color:#fff;box-shadow:0 14px 28px -8px var(--primary-glow);cursor:pointer;z-index:40;border:0}
+.pl .pldim{position:fixed;inset:0;background:rgba(4,7,15,.62);backdrop-filter:blur(3px);z-index:90}
+.pl .plsheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:92vh;overflow:auto;background:var(--surface);border-radius:26px 26px 0 0;border:1px solid var(--border-2);padding:12px 16px 22px;z-index:91;box-shadow:0 -30px 60px rgba(0,0,0,.6)}
+.pl .plsheet:before{content:"";display:block;width:42px;height:4px;border-radius:9px;background:var(--border-2);margin:0 auto 12px}
+.pl .plseg{display:flex;background:var(--surface-2);border-radius:12px;padding:3px;gap:3px}.pl .plseg i{flex:1;text-align:center;padding:8px;border-radius:9px;font-style:normal;color:var(--muted);font-size:13px;cursor:pointer}.pl .plseg i.on{background:var(--primary);color:#fff;font-weight:700}
+.pl .plf{margin-top:10px}.pl .plf label{display:block;font-size:11px;color:var(--faint);margin:0 2px 4px}
+.pl .plf input,.pl .plf select{width:100%;background:var(--surface-2);border:1px solid var(--border-2);border-radius:12px;padding:11px 12px;color:var(--text);font:inherit;font-size:14px;min-height:44px}
+.pl .plr2{display:flex;gap:8px}.pl .plr2>*{flex:1}
+.pl .plopt{display:flex;gap:6px;flex-wrap:wrap}.pl .plopt i{font-style:normal;padding:7px 12px;border-radius:99px;background:var(--surface-2);border:1px solid var(--border);font-size:12.5px;color:var(--muted);cursor:pointer}.pl .plopt i.on{background:var(--primary-soft);border-color:var(--primary);color:var(--text);font-weight:700}
+.pl .plsw{width:44px;height:26px;border-radius:99px;background:var(--surface-3);position:relative;flex:none;cursor:pointer}.pl .plsw.on{background:var(--primary)}.pl .plsw i{position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}.pl .plsw.on i{inset-inline-start:21px}
+.pl .plrow{display:flex;align-items:center;gap:10px}.pl .plsb{justify-content:space-between}.pl .plmu{color:var(--muted);font-size:12px}.pl .plmt{margin-top:12px}
+.pl .plkv{display:flex;justify-content:space-between;gap:10px;padding:5px 0}.pl .plkv span{color:var(--muted);font-size:12.5px}
+.pl .plx{cursor:pointer;color:var(--muted);font-size:18px;padding:4px 8px}`;
+function ensureCss(){if(document.getElementById('plcss'))return;const el=document.createElement('style');el.id='plcss';el.textContent=css;document.head.appendChild(el)}
+/* ---- render ---- */
+function weekView(p,ws){const t0=today();let lo=8,hi=20;
+ const items=[];
+ for(let k=0;k<7;k++){const dt=add(ws,k);const dow=k;
+  p.ins.forEach(i=>{if(i.dow===dow)items.push({k,from:i.from,to:i.to,kind:'inst',lab:i.title,ref:'i:'+i.id})});
+  p.ex.forEach(e=>{if(e.date===dt)items.push({k,from:e.from,to:e.to,kind:'exam',lab:T2('Exam ','امتحان ')+subName(e.sub),ref:'e:'+e.id})});
+  p.tk.forEach(t=>{if(t.date===dt&&t.from)items.push({k,from:t.from,to:t.to,kind:kind(t),lab:t.type==='eve'?T2('Review','مراجعة'):(t.type==='rev'?T2('Rev ','مر ')+chTag(t.ch):chTag(t.ch)),ref:'t:'+t.id})})}
+ items.forEach(x=>{lo=Math.min(lo,Math.floor(tmin(x.from)/60));hi=Math.max(hi,Math.ceil(tmin(x.to)/60))});
+ hi=Math.min(24,Math.max(hi,lo+6));const H=30,rows=hi-lo,tot=rows*H;
+ let hrs='';for(let h=lo;h<hi;h++)hrs+='<div style="height:'+H+'px">'+nz(h%12||12)+'</div>';
+ let cols='';
+ for(let k=0;k<7;k++){const dt=add(ws,k);const isT=dt===t0,isS=dt===st.sel;
+  let body='';
+  items.filter(x=>x.k===k).forEach(x=>{const top=(tmin(x.from)-lo*60)/60*H,hh=Math.max(18,(tmin(x.to)-tmin(x.from))/60*H-2);
+   body+='<div class="plblk" data-act="plopen" data-k="'+x.ref+'" style="top:'+top+'px;height:'+hh+'px;background:linear-gradient(160deg,'+COL[x.kind]+','+COL[x.kind]+'cc)'+(x.kind==='exam'?';border:1px solid rgba(255,255,255,.4)':'')+'">'+esc(x.lab)+'</div>'});
+  if(isT){const nm=new Date().getHours()*60+new Date().getMinutes();if(nm>=lo*60&&nm<=hi*60)body+='<div class="plnow" style="top:'+((nm-lo*60)/60*H)+'px"></div>'}
+  cols+='<div class="plcol"><div class="plhead'+(isT?' today':'')+(isS?' sel':'')+'" data-act="plday" data-k="'+dt+'"><small>'+dsh(k)+'</small><b>'+nz(pd(dt).getDate())+'</b></div><div class="plbody'+(isT?' today':'')+'" style="height:'+tot+'px;--plh:'+H+'px">'+body+'</div></div>'}
+ return '<div class="plcard" style="padding:12px 6px"><div class="plgrid"><div class="plhrs" style="margin-top:50px">'+hrs+'</div>'+cols+'</div></div>'}
+function dayItems(p,dt){const L=[];const dow=sidx(dt);
+ p.ins.forEach(i=>{if(i.dow===dow)L.push({from:i.from,html:rowHtml({ck:null,title:i.title,sub:T2('Institute','المعهد')+' · '+f12(i.from)+' – '+f12(i.to),ref:'i:'+i.id})})});
+ p.ex.forEach(e=>{if(e.date===dt)L.push({from:e.from,html:rowHtml({ck:null,title:T2('Exam: ','امتحان: ')+subName(e.sub),sub:f12(e.from)+' – '+f12(e.to),chip:'<span class="plchip r">'+T2('Exam','امتحان')+'</span>',ref:'e:'+e.id})})});
+ p.tk.forEach(t=>{const here=t.date===dt;const late=!t.ok&&t.date<dt&&dt===today();if(!here&&!late)return;
+  const late2=late;
+  L.push({from:late2?'00:00':(t.from||'00:00'),html:rowHtml({ck:t.ok?1:0,title:taskTitle(t),sub:(late2?T2('Late · ','متأخرة · '):'')+(t.from?f12(t.from)+' · ':'')+nz(Math.min(t.done||0,t.goal))+'/'+nz(t.goal)+' '+T2('questions','سؤال'),
+   chip:t.ok?'<span class="plchip g">'+T2('Done','تم')+'</span>':'<span class="plchip" data-act="plgo" data-k="'+t.id+'">'+T2('Start','ابدأ')+'</span>',ref:'t:'+t.id,bar:t.ok?0:Math.round(100*(t.done||0)/t.goal)})})});
+ L.sort((a,b)=>a.from<b.from?-1:1);return L.map(x=>x.html).join('')}
+function rowHtml(o){return '<div class="pltk"><div class="plck'+(o.ck?' on':'')+'" style="'+(o.ck===null?'visibility:hidden':'')+'">'+(o.ck?'✓':'')+'</div><div style="flex:1;min-width:0" data-act="plopen" data-k="'+o.ref+'"><b style="'+(o.ck?'opacity:.55;text-decoration:line-through':'')+'">'+esc(o.title)+'</b><div class="plmu">'+esc(o.sub)+'</div>'+(o.bar?'<div class="plbar2" style="margin-top:6px"><u style="width:'+o.bar+'%"></u></div>':'')+'</div>'+(o.chip||'')+'</div>'}
+function ring(pc,col,txt){return '<div class="plring" style="background:conic-gradient('+col+' '+(pc*3.6)+'deg,var(--surface-3) 0)"><b>'+txt+'</b></div>'}
+function weekly(p){const t0=today();const ws=wstart(t0);let tot=0,dn2=0;p.tk.forEach(t=>{if(t.date>=ws&&t.date<=add(ws,6)&&t.date<=t0){tot++;if(t.ok)dn2++}});
+ let weak=null,wv=2;Object.keys(M.CHAPTERS).forEach(c=>{const s0=stat(c);if(s0.n>=5&&s0.acc<wv){wv=s0.acc;weak=c}});
+ let ans=0;try{for(let k=0;k<7;k++){const dd=r.S.days&&r.S.days[add(ws,k)];if(dd)ans+=dd.a||0}}catch(e){}
+ if(!tot&&!ans&&!weak)return'';
+ return '<h2 class="plh">'+T2('Weekly report','تقريرك الأسبوعي')+'</h2><div class="plcard"><div class="plrow plsb"><div><b>'+(tot?T2(nz(dn2)+' of '+nz(tot)+' tasks done',nz(dn2)+' من '+nz(tot)+' مهام اتعملت'):T2('No tasks this week yet','مفيش مهام الأسبوع ده لسه'))+'</b>'+(ans?'<div class="plmu">'+T2(nz(ans)+' questions answered this week','حليت '+nz(ans)+' سؤال الأسبوع ده')+'</div>':'')+'</div>'+(tot?'<span class="plchip '+(dn2>=tot?'g':'')+'">'+nz(Math.round(100*dn2/tot))+'٪</span>':'')+'</div>'+(weak?'<div class="plrow plsb plmt"><div class="plmu">'+T2('Focus on: ','ركّز على: ')+esc(chShort(weak))+' ('+T2('accuracy ','دقتك ')+nz(Math.round(wv*100))+'٪)</div><span class="plchip y" data-act="plqz" data-k="'+weak+'">'+T2('Practice','تدرّب')+'</span></div>':'')+'</div>'}
+function addSheet(p){const f=st.form;const subs=D();const chs=R(f.sub);
+ const tab=(k,l)=>'<i class="'+(f.type===k?'on':'')+'" data-act="pltab" data-k="'+k+'">'+l+'</i>';
+ let h='<div class="pldim" data-act="plclose"></div><div class="plsheet"><div class="plrow plsb"><b style="font-size:17px">'+(f.edit?T2('Edit','تعديل'):T2('Add new','إضافة جديدة'))+'</b><span class="plx" data-act="plclose">✕</span></div>';
+ if(!f.edit)h+='<div class="plseg plmt">'+tab('exam',T2('Exam','امتحان'))+tab('study',T2('Study','مذاكرة'))+tab('inst',T2('Institute','المعهد'))+'</div>';
+ if(f.type==='inst'){h+='<div class="plf"><label>'+T2('Title','العنوان')+'</label><input data-pl="title" value="'+esc(f.title)+'" placeholder="'+T2('e.g. Pharmacology lecture','مثلاً: محاضرة الأدوية')+'"></div>';
+  h+='<div class="plf"><label>'+T2('Day (repeats weekly)','اليوم (بيتكرر كل أسبوع)')+'</label><select data-pl="dow">'+[0,1,2,3,4,5,6].map(i=>'<option value="'+i+'"'+(+f.dow===i?' selected':'')+'>'+dn(i)+'</option>').join('')+'</select></div>'}
+ else{h+='<div class="plf"><label>'+T2('Subject','المادة')+'</label><select data-pl="sub" data-plre="1">'+subs.map(k=>'<option value="'+k+'"'+(f.sub===k?' selected':'')+'>'+esc(subName(k))+'</option>').join('')+'</select></div>';
+  h+='<div class="plf"><label>'+(f.type==='exam'?T2('Date','تاريخ الامتحان'):T2('Date','اليوم'))+'</label><input type="date" data-pl="date" value="'+esc(f.date)+'"></div>'}
+ if(f.type==='inst')h+='';
+ h+='<div class="plf plr2"><div><label>'+T2('From','من')+'</label><input type="time" data-pl="from" value="'+esc(f.from)+'"></div><div><label>'+T2('To','إلى')+'</label><input type="time" data-pl="to" value="'+esc(f.to)+'"></div></div>';
+ if(f.type==='exam'||f.type==='study'){h+='<div class="plf"><label>'+(f.type==='exam'?T2('Chapters in the exam','الشابترز اللي هتدخل'):T2('Chapter','الشابتر'))+'</label><div class="plopt">'+chs.map(c=>'<i class="'+(f.chs.includes(String(c))?'on':'')+'" data-act="plch" data-k="'+c+'">'+nz(chNum(c))+'</i>').join('')+'</div></div>'}
+ if(f.type==='study')h+='<div class="plf"><label>'+T2('Goal (questions)','الهدف (عدد الأسئلة)')+'</label><div class="plopt">'+[10,15,20,30].map(g=>'<i class="'+(+f.goal===g?'on':'')+'" data-act="plgoal" data-k="'+g+'">'+nz(g)+'</i>').join('')+'</div></div>';
+ if(f.type==='exam'){const n=Math.max(0,diff(today(),f.date||today())-1);
+  h+='<div class="plcard plmt" style="background:var(--primary-soft)"><div class="plrow"><div style="flex:1"><b>'+T2('Auto study plan','خطة مذاكرة تلقائية')+'</b><div class="plmu">'+T2('Spreads the chapters over the days before the exam, more time for chapters you get wrong','بتوزّع الفصول على الأيام قبل الامتحان، وبتدّي وقت أكتر للفصول اللي بتغلط فيها')+'</div></div><div class="plsw'+(f.auto?' on':'')+'" data-act="plauto"><i></i></div></div>'+(f.auto?'<div class="plmu plmt">'+T2('Preview: ','معاينة: ')+nz(n)+T2(' days · ',' يوم · ')+nz(f.chs.length)+T2(' chapters',' فصل')+'</div>':'')+'</div>'}
+ if(f.type==='exam'||f.type==='study')h+='<div class="plrow plsb plmt"><div class="plmu">'+T2('Remind me (phone notification)','فكّرني (إشعار على الموبايل)')+'</div><div class="plsw'+(f.rem?' on':'')+'" data-act="plrem"><i></i></div></div>';
+ h+='<button class="plbtn plmt" data-act="plsave">'+(f.type==='exam'&&f.auto&&!f.edit?T2('Save & build plan','حفظ وتوليد الخطة'):T2('Save','حفظ'))+'</button></div>';return h}
+function detailSheet(p){const [k,id]=st.sheet.split(':');let h='<div class="pldim" data-act="plclose"></div><div class="plsheet"><div class="plrow plsb"><div style="min-width:0">';
+ if(k==='t'){const t=p.tk.find(x=>x.id===id);if(!t){return''}
+  const s0=t.ch?stat(t.ch):null;
+  h+='<b style="font-size:17px">'+esc(taskTitle(t))+'</b><div class="plmu">'+dlabel(t.date)+(t.from?' · '+f12(t.from)+' – '+f12(t.to):'')+'</div></div><span class="plx" data-act="plclose">✕</span></div>';
+  h+='<div class="plcard plmt"><div class="plkv"><span>'+T2('Subject','المادة')+'</span><b>'+esc(subName(t.sub))+'</b></div>';
+  const ex=p.ex.find(x=>x.id===t.ex);if(ex)h+='<div class="plkv"><span>'+T2('Exam','الامتحان')+'</span><b>'+dlabel(ex.date)+' · '+T2('in ','باقي ')+nz(Math.max(0,diff(today(),ex.date)))+T2(' days',' يوم')+'</b></div>';
+  if(s0)h+='<div class="plkv"><span>'+T2('Your accuracy here','دقتك في الفصل')+'</span><b>'+(s0.acc==null?T2('no data yet','لسه مفيش بيانات'):nz(Math.round(s0.acc*100))+'٪')+'</b></div>';
+  h+='</div><div class="plcard plmt"><div class="plrow plsb"><b>'+T2('Task goal: ','هدف المهمة: ')+nz(t.goal)+T2(' questions',' سؤال')+'</b><span class="plmu">'+nz(Math.min(t.done||0,t.goal))+' / '+nz(t.goal)+'</span></div><div class="plbar2 plmt"><u style="width:'+Math.round(100*Math.min(t.done||0,t.goal)/t.goal)+'%"></u></div></div>';
+  if(!t.ok)h+='<button class="plbtn plmt" data-act="plgo" data-k="'+t.id+'">▶ '+(t.done?T2('Continue','كمّل الأسئلة'):T2('Start','ابدأ الأسئلة'))+'</button>';
+  h+='<div class="plr2 plmt"><button class="plbtn gh" data-act="pledit" data-k="t:'+t.id+'">'+T2('Edit','تعديل')+'</button>'+(t.ok?'':'<button class="plbtn gh" data-act="plpost" data-k="'+t.id+'">'+T2('Move to tomorrow','أجّل لبكرة')+'</button>')+'<button class="plbtn rd" data-act="pldel" data-k="t:'+t.id+'">'+T2('Delete','حذف')+'</button></div></div>';return h}
+ if(k==='e'){const e=p.ex.find(x=>x.id===id);if(!e)return'';
+  h+='<b style="font-size:17px">'+T2('Exam: ','امتحان: ')+esc(subName(e.sub))+'</b><div class="plmu">'+dlabel(e.date)+' · '+f12(e.from)+' – '+f12(e.to)+'</div></div><span class="plx" data-act="plclose">✕</span></div>';
+  h+='<div class="plcard plmt"><div class="plkv"><span>'+T2('Days left','الأيام المتبقية')+'</span><b>'+nz(Math.max(0,diff(today(),e.date)))+'</b></div><div class="plkv"><span>'+T2('Readiness','جاهزيتك')+'</span><b>'+nz(exReady(e))+'٪</b></div></div>';
+  h+='<div class="plcard plmt"><b>'+T2('Chapters','الشابترز')+'</b>'+(e.chs||[]).map(c=>'<div class="plrow plsb" style="padding:6px 0"><span>'+esc(chShort(c))+'</span><span class="plchip '+(ready(c)>=70?'g':(ready(c)>=40?'y':'r'))+'">'+nz(ready(c))+'٪</span></div>').join('')+'</div>';
+  h+='<button class="plbtn plmt" data-act="pleveq" data-k="'+e.id+'">'+T2('Quick quiz on these chapters','كويز سريع على فصول الامتحان')+'</button>';
+  h+='<div class="plr2 plmt"><button class="plbtn gh" data-act="plre" data-k="'+e.id+'">'+T2('Rebuild plan','اعمل الخطة تاني')+'</button><button class="plbtn gh" data-act="pledit" data-k="e:'+e.id+'">'+T2('Edit','تعديل')+'</button><button class="plbtn rd" data-act="pldel" data-k="e:'+e.id+'">'+T2('Delete','حذف')+'</button></div></div>';return h}
+ if(k==='i'){const i=p.ins.find(x=>x.id===id);if(!i)return'';
+  h+='<b style="font-size:17px">'+esc(i.title)+'</b><div class="plmu">'+T2('Every ','كل ')+dn(i.dow)+' · '+f12(i.from)+' – '+f12(i.to)+'</div></div><span class="plx" data-act="plclose">✕</span></div>';
+  h+='<div class="plr2 plmt"><button class="plbtn gh" data-act="pledit" data-k="i:'+i.id+'">'+T2('Edit','تعديل')+'</button><button class="plbtn rd" data-act="pldel" data-k="i:'+i.id+'">'+T2('Delete','حذف')+'</button></div></div>';return h}
+ return''}
+function html(){ensureCss();const p=P0();const t0=today();if(!st.sel)st.sel=t0;if(!st.wk)st.wk=wstart(t0);
+ const ws=st.wk;const a=pd(ws),b=pd(add(ws,6));
+ const rng=nz(a.getDate())+(a.getMonth()!==b.getMonth()?' '+mn(a.getMonth()):'')+' – '+nz(b.getDate())+' '+mn(b.getMonth());
+ const has=p.ex.length||p.tk.length||p.ins.length;
+ let h='<div class="pl fade"><div class="plbar"><div><h1 style="margin:0">'+T2('My Plan','خطتي')+'</h1><div class="plmu">'+T2('Your study companion','رفيقك في المذاكرة')+'</div></div></div>';
+ if(!has){h+='<div class="plcard" style="text-align:center;padding:26px 18px"><div class="plring" style="background:var(--primary-soft);width:64px;height:64px;border-radius:20px"><b style="background:transparent;font-size:30px;width:auto;height:auto">＋</b></div><div style="font-size:18px;font-weight:800;margin-top:10px">'+T2('Start your plan in 30 seconds','ابدأ خطتك في ٣٠ ثانية')+'</div><div class="plmu" style="margin-top:6px">'+T2('Add your exam and I will spread the study over the days, and remind you the day before','ضيف امتحانك وأنا أوزّع المذاكرة على الأيام، وأفكّرك قبلها بيوم')+'</div><button class="plbtn" style="margin-top:16px" data-act="plnew" data-k="exam">＋ '+T2('Add your first exam','أضف أول امتحان')+'</button><div style="margin-top:12px;color:var(--primary);font-size:13px;cursor:pointer" data-act="plnew" data-k="inst">'+T2('or add your institute timetable','أو أضف جدول المعهد')+'</div></div>';
+  h+='<h2 class="plh">'+T2('How it works','إزاي بتشتغل؟')+'</h2><div class="plcard">'+[['1',T2('Add the exam','ضيف الامتحان'),T2('Subject, date and chapters','المادة والتاريخ والشابترز')],['2',T2('The plan builds itself','الخطة بتتعمل لوحدها'),T2('A task every day, weak chapters first','مهمة كل يوم، والأضعف أولاً')],['3',T2('Close tasks by solving questions','تقفل المهمة بحل الأسئلة'),T2('And a quiz the day before the exam','ويجيلك كويز قبل الامتحان بيوم')]].map(x=>'<div class="plrow" style="padding:7px 0"><div class="plnav" style="flex:none;cursor:default">'+nz(x[0])+'</div><div><b>'+x[1]+'</b><div class="plmu">'+x[2]+'</div></div></div>').join('')+'</div>';
+  h+='<button class="plfab" data-act="plnew" data-k="exam" aria-label="add">＋</button>';
+  if(st.sheet==='add')h+=addSheet(p);return h+'</div>'}
+ /* banners */
+ const eves=p.ex.filter(e=>e.date===add(t0,1));
+ eves.forEach(e=>{h+='<div class="pleve"><div class="plrow"><div class="plnav" style="flex:none;background:rgba(245,158,11,.25);color:#fcd34d;cursor:default">!</div><div style="flex:1"><b>'+T2('You have an exam tomorrow: ','عندك امتحان بكرة: ')+esc(subName(e.sub))+'</b><div class="plmu">'+T2('A quick quiz on the same chapters','كويز سريع على نفس الفصول')+'</div></div></div><div class="plr2 plmt"><button class="plbtn" data-act="pleveq" data-k="'+e.id+'">'+T2('Start 10-question quiz','ابدأ كويز ١٠ أسئلة')+'</button><button class="plbtn gh" data-act="plmis" data-k="'+e.id+'">'+T2('Review my mistakes','راجع أخطائي')+'</button></div></div>'});
+ const late=p.tk.filter(t=>!t.ok&&t.date<t0&&!t.late).length;
+ if(late)h+='<div class="plcard" style="margin-bottom:12px;border-color:rgba(245,158,11,.4)"><div class="plrow plsb"><div><b>'+T2(nz(late)+' missed task(s)',nz(late)+' مهمة فاتتك')+'</b><div class="plmu">'+T2('Move them to today?','تنقلهم لليوم؟')+'</div></div><span class="plchip y" data-act="plcatch">'+T2('Move to today','انقلها لليوم')+'</span></div></div>';
+ h+='<div class="plrow plsb" style="margin-bottom:10px"><div class="plnav" data-act="plwk" data-k="1">›</div><div style="text-align:center"><b>'+rng+'</b><div class="plmu" data-act="plwk" data-k="0" style="cursor:pointer">'+(ws===wstart(t0)?T2('This week','هذا الأسبوع'):T2('Back to this week','ارجع لهذا الأسبوع'))+'</div></div><div class="plnav" data-act="plwk" data-k="-1">‹</div></div>';
+ h+=weekView(p,ws);
+ h+='<div class="pllg"><span><i style="background:'+COL.study+'"></i>'+T2('Study','مذاكرة')+'</span><span><i style="background:'+COL.inst+'"></i>'+T2('Institute','المعهد')+'</span><span><i style="background:'+COL.exam+'"></i>'+T2('Exam','امتحان')+'</span><span><i style="background:'+COL.rev+'"></i>'+T2('Review','مراجعة')+'</span><span><i style="background:'+COL.done+'"></i>'+T2('Done','تم')+'</span><span><i style="background:#ff5a5a;height:3px;width:12px"></i>'+T2('Now','الآن')+'</span></div>';
+ const di=dayItems(p,st.sel);const cnt=p.tk.filter(t=>t.date===st.sel);
+ h+='<h2 class="plh">'+(st.sel===t0?T2('Today · ','النهارده · '):'')+dlabel(st.sel)+'<span>'+(cnt.length?T2(nz(cnt.filter(t=>t.ok).length)+' of '+nz(cnt.length)+' done',nz(cnt.filter(t=>t.ok).length)+' من '+nz(cnt.length)+' تمت'):'')+'</span></h2><div class="plcard">'+(di||'<div class="plmu" style="text-align:center;padding:10px">'+T2('Nothing planned for this day','مفيش حاجة مخططة في اليوم ده')+'</div>')+'<div class="plmu" style="margin-top:8px">'+T2('A task closes when you solve its questions','المهمة بتتقفل لما تحل أسئلتها')+'</div></div>';
+ const up=p.ex.filter(e=>e.date>=t0).sort((x,y)=>x.date<y.date?-1:1).slice(0,3);
+ if(up.length){h+='<h2 class="plh">'+T2('Countdown','العد التنازلي')+'<span>'+T2('Readiness per exam','جاهزيتك لكل امتحان')+'</span></h2><div class="pltiles">'+up.map((e,i)=>{const dd=diff(t0,e.date),rd=exReady(e),c=dd<=3?'#ef4444':(dd<=10?'#f59e0b':'#22c55e');return '<div class="plcard pltile" data-act="plopen" data-k="e:'+e.id+'">'+ring(rd,c,nz(dd))+'<div style="font-weight:700;font-size:12px;margin-top:7px">'+esc(subName(e.sub))+'</div><div class="plmu" style="font-size:10.5px">'+T2('ready ','جاهز ')+nz(rd)+'٪</div></div>'}).join('')+'</div>'}
+ h+=weekly(p);
+ h+='<button class="plfab" data-act="plnew" data-k="exam" aria-label="add">＋</button>';
+ if(st.sheet==='add')h+=addSheet(p);else if(st.sheet)h+=detailSheet(p);
+ return h+'</div>'}
+function newForm(type){const t0=today();const subs=D();const p=P0();return{type:type||'exam',sub:(r.S.sub&&subs.includes(r.S.sub))?r.S.sub:subs[0],date:type==='exam'?add(t0,7):t0,from:type==='exam'?'09:00':(p.set.st||'17:00'),to:type==='exam'?'11:00':hm(tmin(p.set.st||'17:00')+60),chs:[],goal:15,title:'',dow:sidx(t0),auto:true,rem:true}}
+function fillForm(kind0,id){const p=P0();
+ if(kind0==='e'){const e=p.ex.find(x=>x.id===id);return Object.assign(newForm('exam'),{edit:id,sub:e.sub,date:e.date,from:e.from,to:e.to,chs:(e.chs||[]).map(String),auto:false,rem:true})}
+ if(kind0==='t'){const t=p.tk.find(x=>x.id===id);return Object.assign(newForm('study'),{edit:id,sub:t.sub,date:t.date,from:t.from,to:t.to,chs:t.ch?[String(t.ch)]:[],goal:t.goal})}
+ const i=p.ins.find(x=>x.id===id);return Object.assign(newForm('inst'),{edit:id,title:i.title,dow:i.dow,from:i.from,to:i.to})}
+return{st,html,nz,P0,save,tags,pushAsk,onAns,today,add,diff,wstart,plan,poolOf,startQ,newForm,fillForm,uid,tmin,hm,exReady,topicMap,taskTitle,dlabel,subName,chShort,pd,ds,stat,ready,css:ensureCss,isAr,T2}})();
+
+export function PLdash(){try{let p=PL.P0(),t0=PL.today(),nx=p.ex.filter(x=>x.date>=t0).sort((a,b)=>a.date<b.date?-1:1)[0],td=p.tk.filter(x=>!x.ok&&x.date<=t0);if(!nx&&!td.length)return'';let tn=td.length,tt=tn===1?'مهمة واحدة':tn===2?'مهمتين':tn<=10?PL.nz(tn)+' مهام':PL.nz(tn)+' مهمة';return '<div class="card mt2" data-go="plan" style="cursor:pointer"><div class="row sb"><b>📅 '+r.tr('My Plan','خطتي')+'</b><span class="chip">'+(nx?PL.nz(PL.diff(t0,nx.date))+r.tr(' d left',' يوم'):r.tr('today','النهارده'))+'</span></div><div class="rf-mini mt">'+(nx?r.tr('Next exam: ','أقرب امتحان: ')+PL.subName(nx.sub)+' · ':'')+(tn?r.tr(tn+' task(s) open','فاضل '+tt):r.tr('All tasks done ✓','كل المهام تمام ✓'))+'</div></div>'}catch(e){return''}}
+
+export function bindPlanActs(el: any) {
+el.plnew=(e,t,a)=>{PL.st.sheet='add';PL.st.form=PL.newForm(e.dataset.k);a()},el.pltab=(e,t,a)=>{PL.st.form.type=e.dataset.k;a()},el.plch=(e,t,a)=>{let f=PL.st.form,c=String(e.dataset.k),i=f.chs.indexOf(c);i>=0?f.chs.splice(i,1):f.chs.push(c);a()},el.plgoal=(e,t,a)=>{PL.st.form.goal=+e.dataset.k;a()},el.plauto=(e,t,a)=>{PL.st.form.auto=!PL.st.form.auto;a()},el.plrem=(e,t,a)=>{PL.st.form.rem=!PL.st.form.rem;a()},el.plclose=(e,t,a)=>{PL.st.sheet=null;PL.st.form=null;a()},el.plday=(e,t,a)=>{PL.st.sel=e.dataset.k;a()},el.plwk=(e,t,a)=>{let k=+e.dataset.k;PL.st.wk=k===0?PL.wstart(PL.today()):PL.add(PL.st.wk||PL.wstart(PL.today()),7*k);a()},el.plopen=(e,t,a)=>{PL.st.sheet=e.dataset.k;a()},el.plsave=(e,t,a)=>{let f=PL.st.form;if(!f)return;let p=PL.P0(),id=f.edit||PL.uid();if(f.type==='inst'){if(!f.title||!f.title.trim()){r.oR('<div>'+r.tr('Add a title first','اكتب العنوان الأول')+'</div>',2500);return}let o=f.edit?p.ins.find(x=>x.id===f.edit):null;if(!o){o={id};p.ins.push(o)}Object.assign(o,{title:f.title.trim(),dow:+f.dow,from:f.from,to:f.to})}else if(f.type==='study'){if(!f.chs.length){r.oR('<div>'+r.tr('Pick a chapter first','اختار الشابتر الأول')+'</div>',2500);return}let o=f.edit?p.tk.find(x=>x.id===f.edit):null;if(!o){o={id,ok:0,done:0};p.tk.push(o)}Object.assign(o,{type:'study',sub:f.sub,ch:String(f.chs[0]),date:f.date,from:f.from,to:f.to,goal:+f.goal||15})}else{let o=f.edit?p.ex.find(x=>x.id===f.edit):null;if(!o){o={id};p.ex.push(o)}Object.assign(o,{sub:f.sub,date:f.date,from:f.from,to:f.to,chs:f.chs.map(String)});if(f.auto&&!f.edit){let n=PL.plan(o);r.oR('<div>'+r.tr(n+' study tasks added to your plan','اتضافت '+n+' مهمة مذاكرة لخطتك')+'</div>',3e3)}}if(f.rem){try{PL.pushAsk()}catch(e){}}PL.save();PL.st.sheet=null;PL.st.form=null;a()},el.plgo=(e,t,a)=>{let p=PL.P0(),x=p.tk.find(z=>z.id===e.dataset.k);if(!x)return;let pool=[];((x.chs&&x.chs.length)?x.chs:[x.ch]).forEach(c=>{pool=pool.concat(PL.poolOf(c))});PL.startQ(pool,Math.max(5,(x.goal||15)-(x.done||0)),'review')},el.plqz=(e,t,a)=>{PL.startQ(PL.poolOf(e.dataset.k),10,'review')},el.pleveq=(e,t,a)=>{let p=PL.P0(),x=p.ex.find(z=>z.id===e.dataset.k);if(!x)return;let pool=[];(x.chs||[]).forEach(c=>{pool=pool.concat(PL.poolOf(c))});PL.startQ(pool,10,'review')},el.plmis=(e,t,a)=>{let p=PL.P0(),x=p.ex.find(z=>z.id===e.dataset.k),pool=[];((x&&x.chs)||[]).forEach(c=>{pool=pool.concat(PL.poolOf(c))});let wr=pool.filter(q=>{let z=r.S.q[q.id];return z&&(z.w||0)>0});if(!wr.length){r.oR('<div>'+r.tr('No mistakes on these chapters yet','مفيش أخطاء على الفصول دي لسه')+'</div>',2500);return}PL.startQ(wr,Math.min(15,wr.length),'review')},el.plpost=(e,t,a)=>{let p=PL.P0(),x=p.tk.find(z=>z.id===e.dataset.k);if(!x)return;x.date=PL.add(PL.today(),1);PL.save();a()},el.plre=(e,t,a)=>{let p=PL.P0(),x=p.ex.find(z=>z.id===e.dataset.k);if(!x)return;let n=PL.plan(x);r.oR('<div>'+r.tr('Plan rebuilt: '+n+' tasks','اتعملت الخطة تاني: '+n+' مهمة')+'</div>',3e3);PL.save();a()},el.plcatch=(e,t,a)=>{let p=PL.P0(),t0=PL.today();p.tk.forEach(x=>{if(!x.ok&&x.date<t0&&!x.late)x.date=t0});PL.save();a()},el.pledit=(e,t,a)=>{let kv=e.dataset.k.split(':');PL.st.form=PL.fillForm(kv[0],kv[1]);PL.st.sheet='add';a()},el.pldel=(e,t,a)=>{if(!confirm(r.tr('Delete this?','متأكد من الحذف؟')))return;let kv=e.dataset.k.split(':'),p=PL.P0(),arr=kv[0]==='e'?p.ex:kv[0]==='t'?p.tk:p.ins,i=arr.findIndex(x=>x.id===kv[1]);if(i>=0)arr.splice(i,1);PL.save();PL.st.sheet=null;a()}
+}
+
+export function initPlan(deps: { startSession: any; meta: () => any }) {
+  J = deps.startSession;
+  MREF = deps.meta;
+  if (!(RF as any).__planHooked) {
+    (RF as any).__planHooked = true;
+    const orig = RF.recordAnswer;
+    RF.recordAnswer = function (...a: any[]) { orig.apply(this, a); try { PL.onAns(a[0]); } catch (e) {} };
+  }
+}

@@ -274,7 +274,7 @@ export default function QuizRunner({ meta, pool, all, mode, n, onFinish, onExit 
     onFinish(sum, res.slice());
   }
 
-  const SR = typeof window !== 'undefined' && ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+  const SR: any = false; // mic removed per user request (ported from chunk 6f964e7)
   function toggleMic() {
     const g = G.current!;
     if (g.cur.done) return;
@@ -358,7 +358,7 @@ export default function QuizRunner({ meta, pool, all, mode, n, onFinish, onExit 
     <div className="fade">
       <div className="row sb">
         <div>
-          <h2>{tp.ic} {tp.en}</h2>
+          <h2><span dangerouslySetInnerHTML={{ __html: tp.ic }} /> {tp.en}</h2>
           <div className="sub ar ar-opt">{tp.ar}</div>
         </div>
         <div className="row">

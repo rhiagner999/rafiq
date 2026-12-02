@@ -11,6 +11,7 @@ import { RF, doSearch } from '@/lib/features';
 import { R2 } from '@/lib/r2';
 import { buildProfile, profileLocal, pushProfile, pushImages, makeThumb, fmtDur } from '@/lib/profile';
 import { icH } from './Icon';
+import { PL, PLdash, bindPlanActs, initPlan } from '@/lib/plan-legacy';
 const QuizRunner = React.lazy(() => import('./QuizRunner'));
 import { ACTREG, mwrap, setCurrentBump } from './modalx';
 import { injectExtras } from '@/lib/view-extras';
@@ -127,11 +128,42 @@ function useSession(ctx: any) {
 }
 
 /* ---------- HTML shell with delegated events ---------- */
+function morphKids(oldP: Node, newP: Node) {
+  const tagged = (n: Node) => n.nodeType === 1 && (n as Element).hasAttribute('data-rfx');
+  const oks = Array.from(oldP.childNodes).filter((n) => !tagged(n));
+  const nks = Array.from(newP.childNodes);
+  const sameKind = (a: Node, b: Node) => a.nodeType === b.nodeType && (a.nodeType !== 1 || (a as Element).tagName === (b as Element).tagName);
+  if (oks.length !== nks.length || !oks.every((o, i) => sameKind(o, nks[i]))) {
+    (oldP as Element).replaceChildren(...nks);
+    return;
+  }
+  oks.forEach((o, i) => {
+    const n = nks[i];
+    if (o.nodeType === 3) { if (o.textContent !== n.textContent) o.textContent = n.textContent; return; }
+    const oe = o as Element;
+    if (/^(INPUT|TEXTAREA|SELECT|OPTION)$/.test(oe.tagName)) return;
+    const ne = n as Element;
+    oe.getAttributeNames().forEach((a) => { if (!ne.hasAttribute(a)) oe.removeAttribute(a); });
+    ne.getAttributeNames().forEach((a) => { const v = ne.getAttribute(a); if (oe.getAttribute(a) !== v) oe.setAttribute(a, v as string); });
+    morphKids(oe, ne);
+  });
+}
+function morphHtml(root: HTMLElement, html: string) {
+  const tpl = document.createElement('div');
+  tpl.innerHTML = html;
+  morphKids(root, tpl);
+}
 function HtmlShell({ ctx, html, bind, bump }: { ctx: any; html: string; bind?: (root: HTMLElement) => void; bump: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const shown = useRef<string | null>(null);
+  const initObj = useRef<{ __html: string } | null>(null);
+  const want = translateHtml(html, ctx.meta);
+  if (initObj.current === null) initObj.current = { __html: want };
   useEffect(() => { setCurrentBump(bump); installProfileTools(ACT,ctx,bump); Object.assign(ACTREG,ACT); });
   useEffect(() => {
     const root = ref.current; if (!root) return;
+    if (shown.current !== null && shown.current !== want) morphHtml(root, want);
+    shown.current = want;
     root.querySelectorAll('[data-avm]').forEach((el) => loadAvm(el.getAttribute('data-avm')!));
     if (bind) bind(root);
     if (ALL.length) { injectExtras(ctx,bump,ctx.meta,ALL); }
@@ -151,6 +183,10 @@ function HtmlShell({ ctx, html, bind, bump }: { ctx: any; html: string; bind?: (
   }
   function onChange(e: React.ChangeEvent) {
     const t = e.target as HTMLElement;
+    if (t.hasAttribute('data-pl')) {
+      try { const f = PL.st.form; if (f) { f[t.getAttribute('data-pl')!] = (t as HTMLInputElement).value; if (t.hasAttribute('data-plre')) { f.chs = []; bump(); } } } catch (err) {}
+      return;
+    }
     if (t.hasAttribute('data-subsel')) {
       S.sub = (t as HTMLSelectElement).value; S.ch = +subChaptersL(S.sub)[0];
       cfg.topics = new Set(chTopics()); saveCfg(); save(); bump();
@@ -159,7 +195,7 @@ function HtmlShell({ ctx, html, bind, bump }: { ctx: any; html: string; bind?: (
       cfg.topics = new Set(chTopics()); saveCfg(); save(); bump();
     }
   }
-  return <div ref={ref} onClick={onClick} onChange={onChange} dangerouslySetInnerHTML={{ __html: translateHtml(html,ctx.meta) }} />;
+  return <div ref={ref} onClick={onClick} onChange={onChange} dangerouslySetInnerHTML={initObj.current} />;
 }
 let MLLAST: any = null;
 function mlAllToggle(b: HTMLElement) {
@@ -296,6 +332,23 @@ ACT.reset = (el, ctx, bump) => {
     if (DB.ok() && S.accountKey && S.uid) { DB.patch('/players/' + S.uid, { pts: 0, ans: 0, cor: 0, lvl: lvlOf(0), wp: 0, upd: { '.sv': 'timestamp' } }).catch(() => {}); pushNow(); }
     bump();
   }
+};
+ACT.msgsend = async () => {
+  const x = document.getElementById('msgtxt') as HTMLTextAreaElement | null;
+  const v = String((x && x.value) || '').trim();
+  if (v.length < 3) { toast('<div>' + tr('Write your message first', 'اكتب رسالتك الأول') + '</div>', 2500); return; }
+  if (!DB.ok() || !S.uid) { toast('<div>' + tr('Sign in first', 'سجّل دخولك الأول') + '</div>', 3000); return; }
+  let l = 0; try { l = +localStorage.getItem('rhq_msgts') || 0; } catch (e) {}
+  if (Date.now() - l < 60000) { toast('<div>' + tr('Wait a minute before sending another message', 'استنى دقيقة قبل ما تبعت رسالة تانية') + '</div>', 3000); return; }
+  const mid = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const mo: any = { t: v.slice(0, 600), ts: Date.now() };
+  mo.u = S.uid; mo.n = S.name || ''; mo.y = S.year || '';
+  try {
+    await DB.put('/msgs/' + mid, mo);
+    try { localStorage.setItem('rhq_msgts', String(Date.now())); } catch (e) {}
+    if (x) x.value = '';
+    toast('<div>' + tr('Sent to the admins', 'وصلت للمشرفين') + '</div>', 3000);
+  } catch (e) { toast('<div>' + tr('Could not send, try again later', 'مقدرناش نبعت، جرّب تاني بعد شوية') + '</div>', 4000); }
 };
 ACT.pushOn = () => {
   const w = window as any;
@@ -501,7 +554,7 @@ function Dashboard({ ctx }: { ctx: any }) {
     '<div class="r2-dcard"><b>📊 ' + tr('My stats', 'إحصائياتي') + '</b><div class="rf-mini">' + tr('Strongest and weakest chapters', 'أقوى وأضعف الشابترات') + '</div><button class="btn" data-go="stats">' + tr('Open', 'افتح') + '</button></div>' +
     '<div class="r2-dcard"><b>🏅 ' + tr('Badges', 'الشارات') + '</b><div class="rf-mini">' + nfmt(got) + ' / ' + nfmt(R2.BADGES.length) + '</div><button class="btn" data-go="badges">' + tr('Open', 'افتح') + '</button></div></div>' +
     '<div class="card mt2" style="border-color:rgba(251,191,36,.35)"><div class="row"><span style="font-size:22px">🤲</span><div class="grow"><b>' + tr("Du'a reminder", 'تذكير بالدعاء') + '</b><div class="dua" style="margin-top:4px">اللهم ارحم <b>أحمد بغدادي</b> و<b>عبد الله محمد</b> واغفر لهما، واجعل قبرهما روضة من رياض الجنة. وجزى الله خيرًا <b>محمد عبد الله</b> صاحب هذا الموقع.</div></div></div></div></div>';
-  return <HtmlShell ctx={ctx} html={html} bump={bump} />;
+  return <HtmlShell ctx={ctx} html={html + PLdash()} bump={bump} />;
 }
 
 /* ================= study ================= */
@@ -653,7 +706,16 @@ function Settings({ ctx }: { ctx: any }) {
     row(tr("Du'a reminders", 'تذكير بالدعاء'), tr('A short reminder every 5 answered questions', 'تذكير قصير كل ٥ أسئلة بتحلها'), 'du', S.duas) + '</div>' +
     '<div class="card"><h3>' + tr('Cloud sync', 'المزامنة السحابية') + '</h3><div class="note">' + tr('Your account, points and progress sync automatically across your devices when you sign in with Google.', 'حسابك ونقاطك وتقدمك بيتزامنوا تلقائيًا بين أجهزتك لما تسجّل دخولك بجوجل.') + '</div><div class="li mt"><div class="t"><b>' + tr('Shared sync', 'المزامنة') + '</b><span>' + tr('Automatic connection', 'اتصال تلقائي') + '</span></div><span class="badge ok">' + tr('Enabled', 'مفعّلة') + '</span></div></div></div>' +
     '<div class="card mt2"><h3>' + tr('Notifications', 'الإشعارات') + '</h3><div class="note">' + tr('Get updates and reminders from RAFIQ on this device.', 'استقبل التحديثات والتذكيرات من رفيق على الجهاز ده.') + '</div><div class="row mt wrap"><button class="btn" data-act="pushOn">' + tr('Enable notifications', 'فعّل الإشعارات') + '</button></div></div>' +
+    '<div class="card mt2"><h3>' + tr('Message the admins', 'راسل الإدارة') + '</h3><div class="note">' + tr('Have a suggestion, a problem or a question? Your message goes to the platform admins only.', 'عندك اقتراح أو مشكلة أو سؤال؟ رسالتك بتوصل للمشرفين بس.') + '</div><textarea id="msgtxt" maxlength="600" rows="4" class="inp mt" style="width:100%;resize:vertical" placeholder="' + tr('Write your message…', 'اكتب رسالتك…') + '"></textarea><div class="row mt wrap"><button class="btn" data-act="msgsend">' + tr('Send', 'إرسال') + '</button></div></div>' +
     '<div class="card mt2"><h3>' + tr('Danger zone', 'منطقة الخطر') + '</h3><div class="row mt wrap"><button class="btn danger" data-act="reset">' + tr('Reset all progress', 'مسح كل التقدم') + '</button></div></div></div>';
+  return <HtmlShell ctx={ctx} html={html} bump={bump} />;
+}
+
+/* ================= contact (message the admins) ================= */
+function Contact({ ctx }: { ctx: any }) {
+  const [, bump] = useBump();
+  const html = '<div class="fade"><h1>' + tr('Message the admins', 'راسل الإدارة') + '</h1>' +
+    '<div class="card mt2"><div class="note">' + tr('Have a suggestion, a problem or a question? Your message goes to the platform admins only.', 'عندك اقتراح أو مشكلة أو سؤال؟ رسالتك بتوصل للمشرفين بس.') + '</div><textarea id="msgtxt" maxlength="600" rows="4" class="inp mt" style="width:100%;resize:vertical" placeholder="' + tr('Write your message…', 'اكتب رسالتك…') + '"></textarea><div class="row mt wrap"><button class="btn" data-act="msgsend">' + tr('Send', 'إرسال') + '</button></div></div></div>';
   return <HtmlShell ctx={ctx} html={html} bump={bump} />;
 }
 
@@ -883,7 +945,12 @@ function donut(items: any[], center: string[]) {
 }
 function kpi(label: string, val: any, sub?: string) { return '<div class="card stat"><div class="k">' + label + '</div><div class="v">' + val + '</div>' + (sub ? '<div class="sub" style="margin-top:2px">' + sub + '</div>' : '') + '</div>'; }
 function admRow(ADM: any, p: any, i?: number, key?: string) { const acc = p.ans ? Math.round((100 * p.cor) / p.ans) : 0; return '<div class="lrow' + (i === 0 ? ' top' : '') + '" data-act="admu" data-u="' + esc(p.uid) + '">' + (i === undefined ? '' : '<span class="rank r' + (i < 3 ? i + 1 : '') + '">' + (i + 1) + '</span>') + avatarH(p.name, '', admOn(p), p.av, p.avm ? p.uid : null) + '<div class="n">' + esc(p.name || '?') + (ADM.admins[p.uid] ? ' <span class="tag">' + tr('Admin', 'مشرف') + '</span>' : '') + '<small>' + esc(admYName(p.year)) + ' · ' + tr('Level', 'المستوى') + ' ' + (p.lvl || lvlOf(p.pts || 0)) + ' · ' + acc + '%</small></div><div class="p">' + nfmt(key === 'v' ? p.v : p.pts || 0) + '<small>pts</small></div></div>'; }
-function admTabs(ADM: any) { const Ts = [['overview', 'Overview', 'نظرة عامة'], ['members', 'Members', 'الأعضاء'], ['boards', 'Leaderboards', 'المتصدرون'], ['content', 'Content', 'المحتوى'], ['notify', 'Notifications', 'الإشعارات']]; return '<div class="seg" style="overflow:auto;max-width:100%">' + Ts.map((t) => '<button class="' + (ADM.tab === t[0] ? 'on' : '') + '" data-act="adtab" data-v="' + t[0] + '">' + tr(t[1], t[2]) + '</button>').join('') + '</div>'; }
+function admTabs(ADM: any) { const Ts = [['overview', 'Overview', 'نظرة عامة'], ['members', 'Members', 'الأعضاء'], ['boards', 'Leaderboards', 'المتصدرون'], ['content', 'Content', 'المحتوى'], ['notify', 'Notifications', 'الإشعارات'], ['inbox', 'Messages', 'الرسائل']]; const unread = Object.values(ADM.msgs || {}).filter((m: any) => !m.r).length; return '<div class="seg" style="overflow:auto;max-width:100%">' + Ts.map((t) => '<button class="' + (ADM.tab === t[0] ? 'on' : '') + '" data-act="adtab" data-v="' + t[0] + '">' + tr(t[1], t[2]) + (t[0] === 'inbox' && unread ? ' (' + unread + ')' : '') + '</button>').join('') + '</div>'; }
+function admInboxH(A: any) {
+  const list = Object.keys(A.msgs || {}).map((k) => Object.assign({ id: k }, (A.msgs || {})[k])).sort((a: any, b: any) => (b.ts || 0) - (a.ts || 0));
+  if (!list.length) return '<div class="card empty mt2"><p>' + tr('No messages yet', 'مفيش رسائل لسه') + '</p></div>';
+  return '<div class="mt2">' + list.map((m: any) => '<div class="card mt" style="' + (m.r ? '' : 'border-inline-start:3px solid var(--primary);') + '"><div class="row sb" style="gap:8px;flex-wrap:wrap"><div><b>' + (m.u ? esc(m.n || '?') + (m.y ? ' <small>· ' + esc(admYName(m.y)) + '</small>' : '') : '<span class="tag">' + tr('Anonymous', 'مجهول') + '</span>') + '</b> <small class="sub">' + new Date(m.ts || 0).toLocaleString() + '</small></div>' + (m.r ? '' : '<span class="tag">' + tr('New', 'جديدة') + '</span>') + '</div><p style="white-space:pre-wrap;margin:10px 0">' + esc(String(m.t || '')) + '</p><div class="row" style="gap:8px;flex-wrap:wrap">' + (m.r ? '' : '<button class="btn sm" data-act="msgrd" data-id="' + m.id + '">' + tr('Mark read', 'تمت القراءة') + '</button>') + (m.u ? '<button class="btn sm" data-act="admnote" data-u="' + esc(m.u) + '">' + tr('Reply by notification', 'رد بإشعار') + '</button>' : '') + '<button class="btn sm danger" data-act="msgdel" data-id="' + m.id + '">' + tr('Delete', 'حذف') + '</button></div></div>').join('') + '</div>';
+}
 function admYearSeg(cur: string, act: string, all?: boolean) { return '<div class="seg" style="overflow:auto;max-width:100%">' + (all ? '<button class="' + (cur === 'all' ? 'on' : '') + '" data-act="' + act + '" data-v="all">' + tr('All', 'الكل') + '</button>' : '') + YEARS.map((y) => '<button class="' + (cur === y.k ? 'on' : '') + '" data-act="' + act + '" data-v="' + y.k + '">' + esc(tr(y.en, y.ar)) + '</button>').join('') + '</div>'; }
 function admOverview(ADM: any) {
   const P = admPlayers(ADM), subs = admSubStats(), now = Date.now();
@@ -937,13 +1004,13 @@ function flatAnns(t: any) { const o: any = {}; Object.keys(t).forEach((g) => { i
 
 function Admin({ ctx }: { ctx: any }) {
   const all = useBank(ctx); const [n, bump] = useBump();
-  const ADM = useRef<any>({ admins: {}, tab: 'overview', year: 'y1', wk: false, q: '', fy: 'all', uid: null, players: null, anns: null, nuid: null });
+  const ADM = useRef<any>({ admins: {}, tab: 'overview', year: 'y1', wk: false, q: '', fy: 'all', uid: null, players: null, anns: null, nuid: null, msgs: {} });
   const [member, setMember] = useState<any>(null);
   const refresh = async () => {
     if (!DB.ok()) return;
     try {
-      const [pl, an, ad] = await Promise.all([DB.get('/players'), DB.get('/anns').catch(() => null), DB.get('/admins').catch(() => null)]);
-      ADM.current.players = pl || {}; ADM.current.admins = ad || {}; ADM.current.anns = an ? flatAnns(an) : {};
+      const [pl, an, ad, ms] = await Promise.all([DB.get('/players'), DB.get('/anns').catch(() => null), DB.get('/admins').catch(() => null), DB.get('/msgs').catch(() => null)]);
+      ADM.current.players = pl || {}; ADM.current.admins = ad || {}; ADM.current.anns = an ? flatAnns(an) : {}; ADM.current.msgs = ms || {};
     } catch (e) { ADM.current.players = ADM.current.players || {}; toast('<div>' + tr('Could not load data', 'تعذر تحميل البيانات') + '</div>', 3000); }
     bump();
   };
@@ -992,6 +1059,8 @@ function Admin({ ctx }: { ctx: any }) {
     if (!confirm((on ? tr('Make ', 'ترقية ') + (p.name || '') + tr(' an admin?', ' لمشرف؟') : tr('Remove admin access from ', 'إزالة الإشراف من ') + (p.name || '') + '?'))) return;
     try { if (on) { await DB.put('/admins/' + uid, { name: p.name || '', by: S.name || '', ts: Date.now() }); A.admins[uid] = { name: p.name }; } else { await DB.req('DELETE', '/admins/' + uid); delete A.admins[uid]; } toast('<div>' + tr('Saved', 'تم الحفظ') + '</div>', 2000); bump(); } catch (e) { toast('<div>' + tr('Failed — check the rules were published', 'فشل — تأكد من نشر القواعد') + '</div>', 4000); }
   };
+  (ACT as any).msgrd = async (el: HTMLElement) => { if (!isAdminL()) return; const id = el.dataset.id!; try { await DB.patch('/msgs/' + id, { r: 1 }); if (A.msgs[id]) A.msgs[id].r = 1; bump(); } catch (e) {} };
+  (ACT as any).msgdel = async (el: HTMLElement) => { if (!isAdminL() || !confirm(tr('Delete this message?', 'حذف الرسالة دي؟'))) return; const id = el.dataset.id!; try { await DB.req('DELETE', '/msgs/' + id); delete A.msgs[id]; bump(); } catch (e) {} };
   (ACT as any).annsend = async () => {
     if (!isAdminL()) return;
     const to = (document.getElementById('annto') as HTMLSelectElement).value, title = (document.getElementById('anntitle') as HTMLInputElement).value.trim(), body = (document.getElementById('annbody') as HTMLTextAreaElement).value.trim();
@@ -1012,7 +1081,7 @@ function Admin({ ctx }: { ctx: any }) {
   }
   if (A.uid) return <Skel />;
   const body = !A.players || (!all && (A.tab === 'overview' || A.tab === 'content')) ? '<div class="sk mt2" style="height:260px"></div>' :
-    A.tab === 'overview' ? admOverview(A) : A.tab === 'members' ? admMembersH(A) : A.tab === 'boards' ? admBoardsH(A) : A.tab === 'content' ? admContentH(A) : admNotifyH(A);
+    A.tab === 'overview' ? admOverview(A) : A.tab === 'members' ? admMembersH(A) : A.tab === 'boards' ? admBoardsH(A) : A.tab === 'content' ? admContentH(A) : A.tab === 'inbox' ? admInboxH(A) : admNotifyH(A);
   const html = '<div class="fade adm"><div class="row sb" style="flex-wrap:wrap;gap:10px"><div><h1>' + icH('shield-check') + ' ' + tr('Admin Panel', 'لوحة الإدارة') + '</h1><div class="sub">' + tr('Platform overview and member management', 'نظرة شاملة على المنصة وإدارة الأعضاء') + '</div></div><button class="btn ghost sm" data-act="admref">' + tr('Refresh', 'تحديث') + '</button></div><div class="mt">' + admTabs(A) + '</div>' + body + '</div>';
   return <HtmlShell ctx={ctx} html={html} bump={bump} bind={(root) => {
     const q = root.querySelector('#admq') as HTMLInputElement | null;
@@ -1270,11 +1339,23 @@ function ArenaView({ ctx, arg }: { ctx: any; arg?: string }) {
 }
 
 /* ================= export map ================= */
+function PlanView({ ctx }: { ctx: any }) {
+  const sess = useSession(ctx);
+  const all = useBank(ctx);
+  const [, bump] = useBump();
+  if (sess) return sess;
+  if (!all) return <Skel />;
+  return <HtmlShell ctx={ctx} html={PL.html()} bump={bump} />;
+}
+
 const Views: Record<string, any> = {
   dashboard: Dashboard, study: Study, subjects: Subjects, flash: Flash,
   arena: ArenaView, board: Board, profile: Profile, pview: PView,
-  settings: Settings, admin: Admin, results: Results, bebo: BeboView,
+  plan: PlanView, settings: Settings, admin: Admin, results: Results, bebo: BeboView, contact: Contact,
   progress: ProgressTab, srs: Srs, stats: Stats, badges: Badges, saved: SavedView, daily: Daily,
 };
 export default Views;
 export { BYID as _BYID, ensureAll, startSession, chSelect, chTopics, loadAvm };
+
+bindPlanActs(ACT);
+initPlan({ startSession, meta: () => METAR });

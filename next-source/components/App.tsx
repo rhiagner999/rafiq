@@ -24,15 +24,18 @@ const NAV: [string, string, string, string][] = [
   ['arena', 'Friends Arena', 'ساحة الأصدقاء', 'users'],
   ['board', 'Global Leaderboard', 'المتصدرون', 'trophy'],
   ['progress', 'My Progress', 'تقدمي', 'chart'],
+  ['plan', 'My Plan', 'خطتي', 'calendar'],
   ['results', 'Session History', 'سجل النتائج', 'award'],
   ['saved', 'Saved Questions', 'أسئلتي المحفوظة', 'star'],
   ['profile', 'Profile', 'الملف الشخصي', 'user'],
 ];
 const TITLE_X: Record<string, [string, string]> = {
   admin: ['Admin Panel', 'لوحة الإدارة'], settings: ['Settings', 'الإعدادات'],
+  contact: ['Message the admins', 'راسل الإدارة'],
   pview: ['Profile', 'الملف الشخصي'], arena: ['Friends Arena', 'ساحة الأصدقاء'],
   results: ['Session History', 'سجل النتائج'],
   saved: ['Saved', 'المحفوظات'], progress: ['My Progress', 'تقدمي'],
+  plan: ['My Plan', 'خطتي'],
 };
 
 export const AppCtx = React.createContext<any>(null);
@@ -123,7 +126,7 @@ export default function App() {
       try {
         const last = JSON.parse(localStorage.getItem('rhqb_last') || 'null');
         const ph=location.hash.match(/p=([A-Za-z0-9_-]+)/);
-        if(ph)setCur({v:'pview',a:ph[1]});else if(location.hash.includes('join='))setCur({v:'arena'});else if (last && last.v) setCur({ v: last.v });
+        if(ph)setCur({v:'pview',a:ph[1]});else if(location.hash.includes('join='))setCur({v:'arena'});else if(location.hash.includes('msg=')||location.pathname.indexOf('message-admin')>=0)setCur({v:'contact'});else if(location.pathname.indexOf('plan')>=0)setCur({v:'plan'});else if (last && last.v) setCur({ v: last.v });
       } catch (e) {}
       // leave penalty from previous abrupt exit
       try {

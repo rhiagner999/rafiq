@@ -48,6 +48,8 @@ RF.injectDashboard = function () {
   hero.insertAdjacentHTML('afterend',
     RF.goalCardHTML() +
     '<div class="card mt2"><div class="row sb"><b>⭐ ' + tr('My saved questions', 'أسئلتي المحفوظة') + '</b><span class="chip">' + nfmt(savedN) + '</span></div><div class="rf-mini mt">' + tr('Questions you starred while reviewing.', 'الأسئلة اللي حفظتها بالنجمة وأنت بتراجع.') + '</div><div class="row mt"><button class="btn" data-go="saved">' + tr('Open saved', 'افتح المحفوظات') + '</button></div></div>');
+  let nx = hero.nextElementSibling, tc = 0;
+  while (nx && tc < 2) { nx.setAttribute('data-rfx', '1'); nx = nx.nextElementSibling; tc++; }
   const tg = document.querySelector('#rfGoalTarget');
   if (tg) tg.onchange = e => { const dg = RF.ensureDaily(); dg.target = +e.target.value; dg.updatedAt = Date.now(); save(); rr(VIEWS.dashboard); };
   const off = document.querySelector('[data-rf-goal-off]');
@@ -71,6 +73,7 @@ RF.injectProfileExport = function () {
     '<label class="rf-mini">' + tr('Chapter', 'الشابتر') + '</label><select id="rfExpCh"><option value="all">' + tr('All chapters', 'كل الشابترات') + '</option></select></div>' +
     '<div class="row wrap mt"><button class="btn" data-act="rfExportProfile">' + tr('Export mistakes', 'تصدير الأخطاء') + '</button></div>' +
     '<p class="rf-mini mt">ℹ️ ' + tr('Recorded mistakes: ', 'الأخطاء المسجلة: ') + '<b>' + nfmt(S.errSnaps.length) + '</b></p></div>');
+  if (pf.lastElementChild) pf.lastElementChild.setAttribute('data-rfx', '1');
   const ss = document.querySelector('#rfExpSub');
   const sc = document.querySelector('#rfExpCh');
   if (ss && sc) ss.onchange = () => {
