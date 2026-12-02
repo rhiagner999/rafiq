@@ -18,6 +18,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
+        {/* Start fetching boot data while the JS bundle downloads */}
+        <link rel="preload" href="/data/meta.json" as="fetch" crossOrigin="anonymous" />
         <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
       </head>
       <body>{children}</body>

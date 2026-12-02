@@ -11,7 +11,7 @@ import { RF, doSearch } from '@/lib/features';
 import { R2 } from '@/lib/r2';
 import { buildProfile, profileLocal, pushProfile, pushImages, makeThumb, fmtDur } from '@/lib/profile';
 import { icH } from './Icon';
-import QuizRunner from './QuizRunner';
+const QuizRunner = React.lazy(() => import('./QuizRunner'));
 import { ACTREG, mwrap, setCurrentBump } from './modalx';
 import { injectExtras } from '@/lib/view-extras';
 import { installProfileTools } from '@/lib/profile-tools';
@@ -118,9 +118,11 @@ function useSession(ctx: any) {
   useEffect(() => { setSessionFn = setSess; return () => { if ((setSessionFn as any) === setSess) setSessionFn = null; }; }, []);
   if (!sess) return null;
   return (
-    <QuizRunner meta={ctx.meta} pool={sess.pool} all={ALL} mode={sess.mode} n={sess.n}
-      onFinish={(sum, results) => { setSess(null); sessionFinish(sum, results, ctx); }}
-      onExit={() => setSess(null)} />
+    <React.Suspense fallback={<div className="sk" style={{ height: 220, margin: 20 }} />}>
+      <QuizRunner meta={ctx.meta} pool={sess.pool} all={ALL} mode={sess.mode} n={sess.n}
+        onFinish={(sum, results) => { setSess(null); sessionFinish(sum, results, ctx); }}
+        onExit={() => setSess(null)} />
+    </React.Suspense>
   );
 }
 
@@ -481,11 +483,12 @@ function Dashboard({ ctx }: { ctx: any }) {
   const [, bump] = useBump();
   useEffect(() => { try { R2.ensure(); R2.checkBadges(); } catch (e) {} }, [all]);
   if (sess) return sess;
-  if (!all) return <Skel />;
-  const mis = mistakes().length;
-  const due = R2.dueList(BYID).length, d = R2.today(), mine = S.dchal && S.dchal[d], got = R2.BADGES.filter((b: any) => S.badges[b.id]).length;
+  // Render immediately; only the two bank-derived counts wait for the bank.
+  const mis = all ? mistakes().length : -1;
+  const due = all ? R2.dueList(BYID).length : -1;
+  const d = R2.today(), mine = S.dchal && S.dchal[d], got = R2.BADGES.filter((b: any) => S.badges[b.id]).length;
   const qa = [
-    ['act', 'qmis', 'refresh', tr('Review mistakes', 'راجع أخطاءك'), tr('Go back over the questions you got wrong and repeat them until you master each one.', 'ارجع للأسئلة اللي غلطت فيها وكرّرها لحد ما تتقنها.'), mis ? tr(nfmt(mis) + ' to review', nfmt(mis) + ' سؤال للمراجعة') : tr('Nothing to review yet', 'لسه مفيش حاجة للمراجعة')],
+    ['act', 'qmis', 'refresh', tr('Review mistakes', 'راجع أخطاءك'), tr('Go back over the questions you got wrong and repeat them until you master each one.', 'ارجع للأسئلة اللي غلطت فيها وكرّرها لحد ما تتقنها.'), mis < 0 ? '…' : mis ? tr(nfmt(mis) + ' to review', nfmt(mis) + ' سؤال للمراجعة') : tr('Nothing to review yet', 'لسه مفيش حاجة للمراجعة')],
     ['act', 'qexam', 'clock', tr('Quick exam', 'امتحان سريع'), tr('20 timed questions with no hints, to measure your real level before the exam.', '٢٠ سؤال بوقت ومن غير تلميحات، تقيس بيهم مستواك الحقيقي قبل الامتحان.'), tr('20 questions', '٢٠ سؤال')],
     ['go', 'flash', 'cards', tr('Flashcards', 'البطاقات والجداول'), tr('Quick revision cards and comparison tables for last-minute study.', 'بطاقات وجداول مقارنة للمراجعة السريعة قبل الامتحان.'), tr('Revise fast', 'مراجعة سريعة')],
     ['go', 'arena', 'users', tr('Friends Arena', 'ساحة الأصدقاء'), tr('Create a room or join one with a code and compete with friends on the same questions.', 'اعمل روم أو ادخل بكود وتنافس مع صحابك على نفس الأسئلة.'), tr('Play together', 'العبوا سوا')],
@@ -494,7 +497,7 @@ function Dashboard({ ctx }: { ctx: any }) {
     glinkBanner() +
     '<div class="r2-dbig"><div class="tx"><h3>⚔️ ' + tr('Daily challenge', 'التحدي اليومي') + '</h3><div class="sb">' + (mine ? tr('Your score today: ' + mine.s + '/5. See the leaderboard.', 'نتيجتك النهارده: ' + nfmt(mine.s) + '/٥. شوف لوحة المتصدرين.') : tr('5 questions, one attempt, compete with everyone today.', '٥ أسئلة، محاولة واحدة، نافس الكل النهارده.')) + '</div></div><button class="btn" data-go="daily">' + (mine ? tr('Leaderboard', 'المتصدرين') : tr('Start now', 'ابدأ دلوقتي')) + '</button></div>' +
     '<h2 class="sec">' + tr('Quick actions', 'اختصارات سريعة') + '</h2><div class="grid g2 qgrid">' + qa.map((a) => '<button class="card qa" ' + (a[0] === 'act' ? 'data-act="' + a[1] + '"' : 'data-go="' + a[1] + '"') + '><span class="qi">' + icH(a[2]) + '</span><span class="qt"><b>' + a[3] + '</b><span class="qd">' + a[4] + '</span><em>' + a[5] + '</em></span><span class="qgo">' + icH(L() === 'ar' ? 'arrL' : 'arrR') + '</span></button>').join('') + '</div>' +
-    '<div class="r2-mini3"><div class="r2-dcard"><b>🔁 ' + tr('Spaced review', 'مراجعة الأخطاء') + '</b><div class="rf-mini">' + (due ? tr(nfmt(due) + ' due now', nfmt(due) + ' مستحق دلوقتي') : tr('Nothing due now', 'مفيش مراجعة مستحقة')) + '</div><button class="btn" data-go="srs">' + tr('Open', 'افتح') + '</button></div>' +
+    '<div class="r2-mini3"><div class="r2-dcard"><b>🔁 ' + tr('Spaced review', 'مراجعة الأخطاء') + '</b><div class="rf-mini">' + (due < 0 ? '…' : due ? tr(nfmt(due) + ' due now', nfmt(due) + ' مستحق دلوقتي') : tr('Nothing due now', 'مفيش مراجعة مستحقة')) + '</div><button class="btn" data-go="srs">' + tr('Open', 'افتح') + '</button></div>' +
     '<div class="r2-dcard"><b>📊 ' + tr('My stats', 'إحصائياتي') + '</b><div class="rf-mini">' + tr('Strongest and weakest chapters', 'أقوى وأضعف الشابترات') + '</div><button class="btn" data-go="stats">' + tr('Open', 'افتح') + '</button></div>' +
     '<div class="r2-dcard"><b>🏅 ' + tr('Badges', 'الشارات') + '</b><div class="rf-mini">' + nfmt(got) + ' / ' + nfmt(R2.BADGES.length) + '</div><button class="btn" data-go="badges">' + tr('Open', 'افتح') + '</button></div></div>' +
     '<div class="card mt2" style="border-color:rgba(251,191,36,.35)"><div class="row"><span style="font-size:22px">🤲</span><div class="grow"><b>' + tr("Du'a reminder", 'تذكير بالدعاء') + '</b><div class="dua" style="margin-top:4px">اللهم ارحم <b>أحمد بغدادي</b> و<b>عبد الله محمد</b> واغفر لهما، واجعل قبرهما روضة من رياض الجنة. وجزى الله خيرًا <b>محمد عبد الله</b> صاحب هذا الموقع.</div></div></div></div></div>';

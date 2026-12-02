@@ -1,5 +1,4 @@
 'use client';
-import { bootBebo } from './Bebo';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   S, save, loadLocal, subscribe, emit, setToast, tr, L, DB, syncNow, syncIdentity, pullCloud,
@@ -58,7 +57,8 @@ export default function App() {
     return () => { clearInterval(iv); clearInterval(rem); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { if (authed) { const t = setTimeout(() => { try { bootBebo((window as any).__rfctx); } catch (e) { } }, 300); return () => clearTimeout(t); } }, [authed]);
+  // Bebo loads lazily after sign-in so its code stays off the boot critical path.
+  useEffect(() => { if (authed) { const t = setTimeout(() => { import('./Bebo').then((m) => { try { m.bootBebo((window as any).__rfctx); } catch (e) { } }).catch(() => { }); }, 300); return () => clearTimeout(t); } }, [authed]);
   /* PWA: register the service worker (offline + installable) and show the install bar */
   useEffect(() => {
     try {
@@ -100,15 +100,18 @@ export default function App() {
     (async () => {
       const m = await getMeta();
       setMeta(m);
-      // Warm caches: the small mastery index right away (profile), the question bank when idle.
+      // Warm caches only when the browser is idle: the mastery index (profile)
+      // and the question bank. Never on the boot critical path or on 2G/save-data.
       try {
-        import('@/lib/profile').then((pm) => pm.getQMap()).catch(() => { });
         const conn: any = (navigator as any).connection;
         const light = !!(conn && (conn.saveData || /2g/.test(String(conn.effectiveType || ''))));
         if (!light) {
-          const warm = () => { import('@/lib/datax').then((dx) => dx.loadAllQuestionsP()).catch(() => { }); };
+          const warm = () => {
+            import('@/lib/profile').then((pm) => pm.getQMap()).catch(() => { });
+            import('@/lib/datax').then((dx) => dx.loadAllQuestionsP()).catch(() => { });
+          };
           const ric: any = (window as any).requestIdleCallback;
-          if (ric) ric(warm, { timeout: 4000 }); else setTimeout(warm, 2500);
+          if (ric) ric(warm, { timeout: 6000 }); else setTimeout(warm, 4000);
         }
       } catch (e) { }
       // sanitize current chapter/subject
