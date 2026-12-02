@@ -18,7 +18,7 @@ export interface Meta {
 let META: Meta | null = null;
 export async function getMeta(): Promise<Meta> {
   if (META) return META;
-  const r = await fetch('data/meta.json');
+  const r = await fetch('/data/meta.json');
   META = await r.json();
   const icons = subjectIcons as Record<string,string>;
   for (const item of [...Object.values(META!.SUBJECTS), ...Object.values(META!.TOPICS)] as any[]) {
@@ -33,7 +33,7 @@ let ALLP: Promise<Q[]> | null = null;
 export function getAllQuestions(): Promise<Q[]> {
   if (ALLQ) return Promise.resolve(ALLQ);
   if (ALLP) return ALLP;
-  ALLP = fetch('data/all.json')
+  ALLP = fetch('/data/all.json')
     .then((r) => r.json())
     .then((qs: Q[]) => {
       const build: Record<string, Q[]> = {};
@@ -52,7 +52,7 @@ export function getAllQuestions(): Promise<Q[]> {
 export async function getChapterQuestions(ch: string | number): Promise<Q[]> {
   const k = String(ch);
   if (shardCache[k]) return shardCache[k];
-  const r = await fetch('data/chapters/' + k + '.json');
+  const r = await fetch('/data/chapters/' + k + '.json');
   const qs = (await r.json()) as Q[];
   shardCache[k] = qs;
   return qs;
@@ -73,7 +73,7 @@ let idIdx: Record<string, string> | null = null;
 export async function findQuestionById(id: string): Promise<Q | null> {
   const meta = await getMeta();
   if (!idIdx) {
-    const r = await fetch('data/ididx.json');
+    const r = await fetch('/data/ididx.json');
     idIdx = await r.json();
   }
   const ch = idIdx![id];

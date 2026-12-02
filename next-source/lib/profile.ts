@@ -16,7 +16,7 @@ let QMAPP: Promise<any> | null = null;
 export function getQMap(): Promise<{ n: Record<string, number>; q: Record<string, string> }> {
   if (QMAP) return Promise.resolve(QMAP);
   if (QMAPP) return QMAPP;
-  QMAPP = fetch('data/qmap.json')
+  QMAPP = fetch('/data/qmap.json')
     .then((r) => r.json())
     .then((j) => { QMAP = j; return j; })
     .catch((e) => { QMAPP = null; throw e; });

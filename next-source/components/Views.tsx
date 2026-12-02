@@ -1019,7 +1019,7 @@ function Admin({ ctx }: { ctx: any }) {
 /* ================= flashcards v2 ================= */
 const FC_MIN = 60000, FC_DAY = 864e5, FC_NEW = 10, FC_MAXS = 40;
 let FLASHD: { FLASH: any[]; CMP: any[] } | null = null;
-async function loadFlashData() { if (!FLASHD) { const r = await fetch('data/flash.json'); FLASHD = await r.json(); } return FLASHD!; }
+async function loadFlashData() { if (!FLASHD) { const r = await fetch('/data/flash.json'); FLASHD = await r.json(); } return FLASHD!; }
 function fcSchedule(rec: any, rating: string, now: number) {
   const r = rec ? Object.assign({}, rec) : { reps: 0, lapses: 0, ivl: 0, due: 0, last: 0, rating: '', first: now };
   r.reps = (r.reps || 0) + 1; r.last = now; r.rating = rating;

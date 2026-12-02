@@ -127,12 +127,16 @@ export default function App() {
         const mrk = JSON.parse(localStorage.getItem('rhqb_act') || 'null');
         if (mrk) applyLeavePenalty(mrk);
       } catch (e) {}
-      // auth restore
-      if (S.accountKey) {
-        try { await syncIdentity(); await syncNow(); await loadMyImages(); } catch (e) {}
-        setAuthed(true);
-      }
       setReady(true);
+      // auth restore in the background: the shell and views render right away
+      // with locally saved data; cloud sync updates them in place when it lands.
+      if (S.accountKey) {
+        (async () => {
+          try { await syncIdentity(); await syncNow(); await loadMyImages(); } catch (e) {}
+          setAuthed(true);
+          emit();
+        })();
+      }
     })();
     return () => unsub();
   }, []);
@@ -213,7 +217,8 @@ export default function App() {
   function isAdmin() { return ['محمدعبدالله', 'محمدالشاذلي'].includes(S.accountKey) || !!(S as any).admFlag; }
   function adminList(): string[] { return (window as any).__admins || []; }
 
-  if (!ready || !meta) {
+  // Guests get the full-screen sign-in gate; keep its loading state as before.
+  if (!authed && !S.accountKey && !meta) {
     return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="sk" style={{ width: 220, height: 24 }}></div></div>;
   }
 
@@ -270,12 +275,12 @@ export default function App() {
               onClick={() => { if (guardRef.current()) return; S.lang = L() === 'ar' ? 'en' : 'ar'; save(true); location.reload(); }}>
               {L() === 'ar' ? 'EN' : 'ع'}
             </button>
-            <a className="dl-app" href="rafiq.apk?v=52" download aria-label="تحميل التطبيق">{ic('download')}<span className="dl-txt">تحميل التطبيق</span></a>
+            <a className="dl-app" href="/rafiq.apk?v=52" download aria-label="تحميل التطبيق">{ic('download')}<span className="dl-txt">تحميل التطبيق</span></a>
             <NotesBell ctx={ctx} />
             <UserMenu go={go} />
           </header>
           <main id="main">
-            <ViewHost ctx={ctx} />
+            {ready && meta ? <ViewHost ctx={ctx} /> : <ViewSkeleton />}
           </main>
         </div>
         <nav className="bnav" id="bnav">
@@ -300,8 +305,8 @@ export default function App() {
 export function Brand({ c }: { c?: string }) {
   return (
     <span className={'ba ' + (L() === 'ar' ? 'ar' : 'en') + (c ? ' ' + c : '')} role="img" aria-label="RAFIQ رفيق">
-      <img className="bm" src="assets/1cd050b227db.png" alt="" />
-      <img className="bw" src="assets/07d79007fe45.png" alt="" />
+      <img className="bm" src="/assets/1cd050b227db.png" alt="" />
+      <img className="bw" src="/assets/07d79007fe45.png" alt="" />
     </span>
   );
 }
@@ -334,6 +339,20 @@ function UserMenu({ go }: { go: any }) {
         <button onClick={() => { setOpen(false); go('profile'); }}>{ic('user', 'sm')}<span>{tr('Profile', 'الملف الشخصي')}</span></button>
         <button onClick={() => { setOpen(false); go('settings'); }}>{ic('gear', 'sm')}<span>{tr('Settings', 'الإعدادات')}</span></button>
       </div>
+    </div>
+  );
+}
+
+// Skeleton shown only inside the content area while meta/view code loads;
+// the shell (sidebar, topbar, bottom nav) is already interactive.
+function ViewSkeleton() {
+  return (
+    <div style={{ padding: 20, display: 'grid', gap: 14 }}>
+      <div className="sk" style={{ height: 26, width: '42%' }}></div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 14 }}>
+        {[0, 1, 2, 3].map((i) => <div key={i} className="sk" style={{ height: 96, borderRadius: 16 }}></div>)}
+      </div>
+      <div className="sk" style={{ height: 160, borderRadius: 16 }}></div>
     </div>
   );
 }
