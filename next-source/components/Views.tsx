@@ -3,7 +3,7 @@
 // Views render the original HTML templates via dangerouslySetInnerHTML; a delegated
 // click handler maps data-act / data-go / data-rf-save exactly like the original ACT map.
 import React, { useEffect, useRef, useState } from 'react';
-import { S, save, toast, tr, esc, L, nfmt, lvlOf, dkey, weekKey, fmt, ago, mastered, DB, syncNow, pushNow, defState, replaceS, passwordDigest } from '@/lib/store';
+import { S, save, toast, tr, esc, L, nfmt, lvlOf, dkey, weekKey, fmt, ago, mastered, DB, syncNow, pushNow, defState, replaceS, passwordDigest, accountKeyOf } from '@/lib/store';
 import type { Q, Meta } from '@/lib/data';
 import { loadAllQuestionsP } from '@/lib/datax';
 import { YEARS, curYear, yearLocked, setYear, cfg, saveCfg, initCfg } from '@/lib/cfg';
@@ -367,11 +367,11 @@ ACT.glinkgo = async (el,ctx,bump)=>{
  const pass=(document.getElementById('gpPass') as HTMLInputElement)?.value||'';
  if(!pass)return; (el as HTMLButtonElement).disabled=true;
  try{
- const proof=await passwordDigest(pass);const r=await signInWithGoogle();const uid=r.user.uid;
+ const proof=await passwordDigest(pass);const r=await signInWithGoogle();const uid=r.user.uid;const gEmail=r.user.email||'';
  const rec=await DB.get('/google/'+uid);if(rec?.accountKey&&rec.accountKey!==S.accountKey)throw new Error(tr('This Google account is linked to another account','حساب جوجل ده مربوط بحساب تاني'));
  if(rec?.accountKey!==S.accountKey){let acc:any=null,readable=true;try{acc=await DB.get('/accounts/'+S.accountKey)}catch(e){readable=false}
  if(readable){if(!acc||acc.passHash!==proof)throw new Error(tr('Wrong password','كلمة المرور غلط'));if(acc.google&&acc.google!==uid)throw new Error(tr('Already linked to another Google account','مربوط بحساب جوجل تاني'));}
- await DB.patch('',{['google/'+uid]:{accountKey:S.accountKey,t:Date.now(),proof},['accounts/'+S.accountKey+'/google']:uid});
+ await DB.patch('',{['google/'+uid]:{accountKey:S.accountKey,t:Date.now(),proof,email:gEmail},['accounts/'+S.accountKey+'/google']:uid});
  await DB.req('DELETE','/google/'+uid+'/proof').catch(()=>{});}
  S.glinked=true;S.gauth=true;save(true);ctx.modal('');await syncNow();bump();toast(tr('Linked','تم الربط'),2500);
  }catch(e:any){toast(esc(e.message||'Failed'),4500);(el as HTMLButtonElement).disabled=false;}
@@ -1002,6 +1002,17 @@ function admNotifyH(ADM: any) {
 }
 function flatAnns(t: any) { const o: any = {}; Object.keys(t).forEach((g) => { if (g === 'u') { Object.keys(t.u).forEach((u) => Object.keys(t.u[u]).forEach((id) => (o['u/' + u + '/' + id] = t.u[u][id]))); } else Object.keys(t[g]).forEach((id) => (o[g + '/' + id] = t[g][id])); }); return o; }
 
+function admAcctH(A: any, uid: string) {
+  if (!A.accts) return '<div class="mt2" style="border-top:1px solid var(--border);padding-top:12px"><b>' + tr('Account & email', 'الحساب والإيميل') + '</b><div class="sub mt">' + tr('Unavailable until the database rules update is published.', 'غير متاح لحد ما يتنشر تحديث قواعد قاعدة البيانات.') + '</div></div>';
+  const ks = Object.keys(A.accts).filter((k) => A.accts[k] && A.accts[k].uid === uid);
+  const rows = ks.length ? ks.map((k) => {
+    const a = A.accts[k]; const g = a.google && A.gmap ? A.gmap[a.google] : null;
+    const email = g && g.email ? g.email : (a.google ? tr('Google linked, email not recorded yet', 'مربوط بجوجل، الإيميل مش متسجل بعد') : tr('Password only, no Google', 'باسورد فقط، مفيش جوجل'));
+    return '<div class="li"><div class="t"><b>' + esc(a.name || k) + '</b><span class="sub" dir="ltr">' + esc(email) + '</span></div>' + (a.google ? '<span class="badge ok">Google ✓</span>' : '') + '</div>';
+  }).join('') : '<div class="empty">' + tr('Guest account (not registered)', 'حساب ضيف (مش مسجل)') + '</div>';
+  return '<div class="mt2" style="border-top:1px solid var(--border);padding-top:12px"><b>' + tr('Account & email', 'الحساب والإيميل') + '</b>' + rows +
+    '<div class="row mt" style="gap:8px;flex-wrap:wrap;align-items:center"><input id="mgname" type="text" maxlength="20" placeholder="' + esc(tr('Name of the other account', 'اسم الحساب التاني')) + '" style="flex:1;min-width:140px"><button class="btn sm" data-act="admmerge" data-u="' + esc(uid) + '">' + tr('Merge into this member', 'دمج في العضو ده') + '</button></div><div class="sub mt">' + tr('The other account must be empty (0 points). Its Google/email will open this member account; its empty record is removed.', 'الحساب التاني لازم يكون فاضي (٠ نقطة). جوجل/الإيميل بتاعه هيفتح حساب العضو ده، وسجله الفاضي هيتمسح.') + '</div></div>';
+}
 function Admin({ ctx }: { ctx: any }) {
   const all = useBank(ctx); const [n, bump] = useBump();
   const ADM = useRef<any>({ admins: {}, tab: 'overview', year: 'y1', wk: false, q: '', fy: 'all', uid: null, players: null, anns: null, nuid: null, msgs: {} });
@@ -1019,6 +1030,8 @@ function Admin({ ctx }: { ctx: any }) {
     const uid = ADM.current.uid; if (!uid) { setMember(null); return; }
     (async () => {
       const p = (ADM.current.players || {})[uid] || {};
+      const A2 = ADM.current;
+      if (A2.accts === null || A2.accts === undefined) { try { const [ac, gm] = await Promise.all([DB.get('/accounts'), DB.get('/google')]); A2.accts = ac || {}; A2.gmap = gm || {}; } catch (e) { A2.accts = false; } }
       let P: any = null, I: any = null;
       try { [P, I] = await Promise.all([DB.get('/profiles/' + uid), DB.get('/pimg/' + uid)]); } catch (e) {}
       if (!P) P = { name: p.name || '?', lvl: p.lvl || 1, pts: p.pts || 0, ans: p.ans || 0, cor: p.cor || 0, year: p.year || 'y5', share: true };
@@ -1059,6 +1072,30 @@ function Admin({ ctx }: { ctx: any }) {
     if (!confirm((on ? tr('Make ', 'ترقية ') + (p.name || '') + tr(' an admin?', ' لمشرف؟') : tr('Remove admin access from ', 'إزالة الإشراف من ') + (p.name || '') + '?'))) return;
     try { if (on) { await DB.put('/admins/' + uid, { name: p.name || '', by: S.name || '', ts: Date.now() }); A.admins[uid] = { name: p.name }; } else { await DB.req('DELETE', '/admins/' + uid); delete A.admins[uid]; } toast('<div>' + tr('Saved', 'تم الحفظ') + '</div>', 2000); bump(); } catch (e) { toast('<div>' + tr('Failed — check the rules were published', 'فشل — تأكد من نشر القواعد') + '</div>', 4000); }
   };
+  (ACT as any).admmerge = async (el: HTMLElement) => {
+    if (!isAdminL()) return;
+    const uid = el.dataset.u!;
+    const nm = ((document.getElementById('mgname') as HTMLInputElement).value || '').trim();
+    const key = accountKeyOf(nm);
+    if (!key) return toast('<div>' + tr('Enter the other account name', 'اكتب اسم الحساب التاني') + '</div>', 2500);
+    let acc: any = null;
+    try { acc = await DB.get('/accounts/' + key); } catch (e) { return toast('<div>' + tr('Failed — check the rules were published', 'فشل — تأكد من نشر القواعد') + '</div>', 4000); }
+    if (!acc) return toast('<div>' + tr('No account with this name', 'مفيش حساب بالاسم ده') + '</div>', 2500);
+    if (acc.uid === uid) return toast('<div>' + tr('That is the same account', 'ده نفس الحساب') + '</div>', 2500);
+    const op = (A.players || {})[acc.uid] || {};
+    if ((op.pts || 0) > 0) return toast('<div>' + tr('That account has points — merging is only allowed into an empty account', 'الحساب ده فيه نقاط — الدمج مسموح بس لحساب فاضي') + '</div>', 4000);
+    const me = (A.players || {})[uid] || {};
+    if (!confirm(tr('Merge "', 'دمج "') + (acc.name || key) + tr('" into "', '" في "') + (me.name || uid) + '"?')) return;
+    try {
+      const t = Date.now();
+      await DB.patch('/accounts/' + key, { uid });
+      await DB.patch('/users/' + uid + '/state', { rev: t });
+      await DB.patch('/users/' + uid + '/state/data', { resetAt: t });
+      if (A.players && A.players[acc.uid]) { await DB.req('DELETE', '/players/' + acc.uid); delete A.players[acc.uid]; }
+      if (A.accts && A.accts[key]) A.accts[key].uid = uid;
+      toast('<div>' + tr('Merged. The member sees their full account on next app open.', 'تم الدمج. العضو هيشوف حسابه الكامل أول ما يفتح التطبيق.') + '</div>', 3500); bump();
+    } catch (e) { toast('<div>' + tr('Failed — check the rules were published', 'فشل — تأكد من نشر القواعد') + '</div>', 4000); }
+  };
   (ACT as any).msgrd = async (el: HTMLElement) => { if (!isAdminL()) return; const id = el.dataset.id!; try { await DB.patch('/msgs/' + id, { r: 1 }); if (A.msgs[id]) A.msgs[id].r = 1; bump(); } catch (e) {} };
   (ACT as any).msgdel = async (el: HTMLElement) => { if (!isAdminL() || !confirm(tr('Delete this message?', 'حذف الرسالة دي؟'))) return; const id = el.dataset.id!; try { await DB.req('DELETE', '/msgs/' + id); delete A.msgs[id]; bump(); } catch (e) {} };
   (ACT as any).annsend = async () => {
@@ -1076,7 +1113,7 @@ function Admin({ ctx }: { ctx: any }) {
     const head = '<div class="fade"><button class="btn ghost sm" data-act="admback">' + tr('Back', 'رجوع') + '</button><div class="card mt2"><div class="row sb" style="flex-wrap:wrap;gap:10px"><div><h3 style="margin:0">' + tr('Manage member', 'إدارة العضو') + ': ' + esc(member.P.name || '?') + '</h3><div class="sub">' + esc(admYName(member.P.year)) + ' · <b>' + nfmt(p.pts || 0) + '</b> ' + tr('points', 'نقطة') + ' · ' + (admOn(p) ? tr('Online', 'متصل') : tr('Offline', 'غير متصل')) + '</div></div><button class="btn sm" data-act="admnote" data-u="' + esc(uid) + '">' + icH('bell') + ' ' + tr('Notify', 'إشعار') + '</button></div>' +
       '<div class="row mt" style="gap:8px;flex-wrap:wrap"><input id="adjn" type="number" min="1" max="100000" placeholder="' + esc(tr('Points', 'النقاط')) + '" style="width:120px;flex:none"><input type="text" id="adjr" maxlength="60" placeholder="' + esc(tr('Reason (optional)', 'السبب (اختياري)')) + '" style="flex:1;min-width:140px"><button class="btn sm" data-act="admadj" data-s="1" data-u="' + esc(uid) + '">+ ' + tr('Add', 'إضافة') + '</button><button class="btn sm danger" data-act="admadj" data-s="-1" data-u="' + esc(uid) + '">− ' + tr('Remove', 'خصم') + '</button></div><div class="sub mt">' + tr('Applied the next time the member opens the app.', 'يُطبَّق عند فتح العضو للتطبيق في المرة القادمة.') + '</div>' +
       '<div class="row mt2" style="gap:8px;flex-wrap:wrap;align-items:center"><b>' + tr('Academic year', 'السنة الدراسية') + ':</b><select id="mvy" style="width:auto;min-width:160px">' + YEARS.map((y) => '<option value="' + y.k + '"' + (y.k === (p.year || 'y5') ? ' selected' : '') + '>' + esc(tr(y.en, y.ar)) + '</option>').join('') + '</select><button class="btn sm" data-act="admmove" data-u="' + esc(uid) + '">' + tr('Move', 'نقل') + '</button></div>' +
-      (isOwner() ? '<div class="row mt2" style="gap:8px;align-items:center"><b>' + tr('Admin access', 'صلاحية المشرف') + ':</b>' + (A.admins[uid] ? '<span class="tag">' + tr('Admin', 'مشرف') + '</span><button class="btn sm danger" data-act="admrole" data-u="' + esc(uid) + '" data-v="0">' + tr('Remove admin', 'إزالة الإشراف') + '</button>' : '<button class="btn sm" data-act="admrole" data-u="' + esc(uid) + '" data-v="1">' + icH('shield-check') + ' ' + tr('Make admin', 'ترقية لمشرف') + '</button>') + '</div>' : '') + '</div></div>';
+      (isOwner() ? '<div class="row mt2" style="gap:8px;align-items:center"><b>' + tr('Admin access', 'صلاحية المشرف') + ':</b>' + (A.admins[uid] ? '<span class="tag">' + tr('Admin', 'مشرف') + '</span><button class="btn sm danger" data-act="admrole" data-u="' + esc(uid) + '" data-v="0">' + tr('Remove admin', 'إزالة الإشراف') + '</button>' : '<button class="btn sm" data-act="admrole" data-u="' + esc(uid) + '" data-v="1">' + icH('shield-check') + ' ' + tr('Make admin', 'ترقية لمشرف') + '</button>') + '</div>' : '') + admAcctH(A, uid) + '</div></div>';
     return <HtmlShell ctx={ctx} html={head + profileView(member.P, member.I, { own: false, online: admOn(p) }).replace('<div class="fade pf">', '<div class="fade pf mt2">')} bump={bump} />;
   }
   if (A.uid) return <Skel />;

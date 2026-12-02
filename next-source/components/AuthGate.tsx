@@ -48,10 +48,10 @@ export default function AuthGate({ meta, onDone }: { meta: Meta; onDone: () => v
     setBusy(true);
     try {
       const r = await signInWithGoogle();
-      const g = { uid: r.user.uid, name: r.user.displayName || '' };
+      const g = { uid: r.user.uid, name: r.user.displayName || '', email: r.user.email || '' };
       setGu(g); S.gauth = true; save(true);
       const rec = await DB.get('/google/' + g.uid);
-      if (rec && rec.accountKey) { await finishLogin(rec.accountKey); return; }
+      if (rec && rec.accountKey) { if (g.email && !rec.email) DB.patch('/google/' + g.uid, { email: g.email }).catch(() => {}); await finishLogin(rec.accountKey); return; }
       setName(g.name.slice(0, 20));
       setStep('choose');
     } catch (e: any) { const m = gErr(e); if (m) toast(esc(m), 5000); }
@@ -106,7 +106,7 @@ export default function AuthGate({ meta, onDone }: { meta: Meta; onDone: () => v
         if (acc.google && acc.google !== gu.uid) throw new Error('This account is already linked to another Google account · الحساب ده مربوط بجوجل تاني');
       }
       if (!(acc && acc.google === gu.uid)) {
-        try { await DB.patch('', { ['google/' + gu.uid]: { accountKey: key, t: Date.now(), proof }, ['accounts/' + key + '/google']: gu.uid }); }
+        try { await DB.patch('', { ['google/' + gu.uid]: { accountKey: key, t: Date.now(), proof, email: (gu as any).email || '' }, ['accounts/' + key + '/google']: gu.uid }); }
         catch (e: any) { if (e.perm) throw new Error('Wrong name or password, or the account is already linked · الاسم أو الباسورد غلط أو الحساب مربوط بجوجل تاني'); throw e; }
         DB.req('DELETE', '/google/' + gu.uid + '/proof').catch(() => {});
       }
@@ -124,7 +124,7 @@ export default function AuthGate({ meta, onDone }: { meta: Meta; onDone: () => v
       const key = accountKeyOf(nm); if (!key) throw new Error('Choose a different name');
       try { if (await DB.get('/accounts/' + key)) throw new Error(taken); } catch (e: any) { if (e.message === taken) throw e; }
       const uid = 'u' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-      const up: any = { ['accounts/' + key]: { name: nm, uid, google: gu.uid, createdAt: Date.now() }, ['google/' + gu.uid]: { accountKey: key, t: Date.now() }, ['nameIndex/' + nameKey(nm)]: { uid, name: nm }, ['players/' + uid]: { name: nm, pts: 0, ans: 0, cor: 0, lvl: lvlOf(0), upd: { '.sv': 'timestamp' }, seen: { '.sv': 'timestamp' } } };
+      const up: any = { ['accounts/' + key]: { name: nm, uid, google: gu.uid, createdAt: Date.now() }, ['google/' + gu.uid]: { accountKey: key, t: Date.now(), email: (gu as any).email || '' }, ['nameIndex/' + nameKey(nm)]: { uid, name: nm }, ['players/' + uid]: { name: nm, pts: 0, ans: 0, cor: 0, lvl: lvlOf(0), upd: { '.sv': 'timestamp' }, seen: { '.sv': 'timestamp' } } };
       try { await DB.patch('', up); } catch (e: any) { if (e.perm) throw new Error(taken); throw e; }
       resetProgressForAccount(); S.glinked = true; await finishLogin(key, true);
     } catch (e: any) { toast(esc(e.message || 'Failed'), 4500); }
