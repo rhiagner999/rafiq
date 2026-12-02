@@ -767,9 +767,10 @@ function Stats({ ctx }: { ctx: any }) {
 }
 
 function Badges({ ctx }: { ctx: any }) {
-  const all = useBank(ctx); const [, bump] = useBump();
-  useEffect(() => { if (all) { R2.ensure(); R2.checkBadges(); } }, [all]);
-  if (!all) return <Skel />;
+  // Badges are computed from local/cloud state only (S) - no need to wait
+  // for the multi-MB question bank. Render instantly; bank warms in background.
+  const [, bump] = useBump();
+  useEffect(() => { R2.ensure(); R2.checkBadges(); }, []);
   const got = R2.BADGES.filter((b: any) => S.badges[b.id]).length;
   const html = '<div class="fade">' + r2Tabs('badges') + '<div class="r2-hero"><div class="r2-row"><div><h1>🏅 ' + tr('Badges', 'الشارات والإنجازات') + '</h1><div class="rf-mini">' + tr('Earn badges as you study and share them with friends.', 'اكسب شارات وإنت بتذاكر وشاركها مع صحابك.') + '</div></div><div class="r2-big">' + nfmt(got) + '<small>/' + nfmt(R2.BADGES.length) + '</small></div></div></div>' +
     '<div class="r2-bd mt2">' + R2.BADGES.map((b: any) => {

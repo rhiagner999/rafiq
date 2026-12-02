@@ -52,7 +52,7 @@ R2.masteredN = function () { let n = 0; Object.keys(S.q || {}).forEach((id) => {
 R2.dcDone = function () { return Object.keys(S.dchal || {}).length; };
 R2.bimg = (id: string, cls?: string) => {
   const BI: any = {first:'f302799505b6',a100:'2afa02f47783',a500:'0108acdb58cb',a1000:'b20770091a52',c100:'53b70832aa62',c500:'3c1fef7d4151',st3:'6847353c880e',st7:'042cf355de49',st30:'66f945f1128d',goal1:'9d5b19726fa4',goal7:'3c37998646f2',lvl5:'f9387735474f',lvl10:'09804a4fd79a',mast50:'cb78b7295c8b',srs10:'26957ee85d5e',dc1:'74f3d1ff618c',dc7:'f23b7fdfffa1',dcp:'fa6d1981810d'};
-  return '<img class="' + (cls || 'em') + '" alt="" src="assets/' + (BI[id] || 'f302799505b6') + '.webp">';
+  return '<img class="' + (cls || 'em') + '" alt="" src="/assets/' + (BI[id] || 'f302799505b6') + '.webp">';
 };
 R2.BADGES = [
   { id: 'first', em: '🌱', en: 'First step', ar: 'أول خطوة', de: 'Answer your first question', da: 'جاوب على أول سؤال', t: 1, v: () => S.ans || 0 },
@@ -74,7 +74,7 @@ R2.BADGES = [
   { id: 'dc7', em: '🗓️', en: 'Challenge x7', ar: 'التحدي ٧ مرات', de: 'Finish 7 daily challenges', da: 'خلّص ٧ تحديات يومية', t: 7, v: () => R2.dcDone() },
   { id: 'dcp', em: '💎', en: 'Perfect 5/5', ar: 'خمسة من خمسة', de: 'Score 5 out of 5 in a daily challenge', da: 'خد ٥ من ٥ في تحدي يومي', t: 1, v: () => Object.keys(S.dchal || {}).filter((k) => S.dchal[k].s >= 5).length },
 ];
-R2.BI = { first: 'assets/f302799505b6.webp', a100: 'assets/2afa02f47783.webp', a500: 'assets/0108acdb58cb.webp', a1000: 'assets/b20770091a52.webp', c100: 'assets/53b70832aa62.webp', c500: 'assets/3c1fef7d4151.webp', st3: 'assets/6847353c880e.webp', st7: 'assets/042cf355de49.webp', st30: 'assets/66f945f1128d.webp', goal1: 'assets/9d5b19726fa4.webp', goal7: 'assets/3c37998646f2.webp', lvl5: 'assets/f9387735474f.webp', lvl10: 'assets/09804a4fd79a.webp', mast50: 'assets/cb78b7295c8b.webp', srs10: 'assets/26957ee85d5e.webp', dc1: 'assets/74f3d1ff618c.webp', dc7: 'assets/f23b7fdfffa1.webp', dcp: 'assets/fa6d1981810d.webp' };
+R2.BI = { first: '/assets/f302799505b6.webp', a100: '/assets/2afa02f47783.webp', a500: '/assets/0108acdb58cb.webp', a1000: '/assets/b20770091a52.webp', c100: '/assets/53b70832aa62.webp', c500: '/assets/3c1fef7d4151.webp', st3: '/assets/6847353c880e.webp', st7: '/assets/042cf355de49.webp', st30: '/assets/66f945f1128d.webp', goal1: '/assets/9d5b19726fa4.webp', goal7: '/assets/3c37998646f2.webp', lvl5: '/assets/f9387735474f.webp', lvl10: '/assets/09804a4fd79a.webp', mast50: '/assets/cb78b7295c8b.webp', srs10: '/assets/26957ee85d5e.webp', dc1: '/assets/74f3d1ff618c.webp', dc7: '/assets/f23b7fdfffa1.webp', dcp: '/assets/fa6d1981810d.webp' };
 R2.checkBadges = function () {
   R2.ensure();
   const fresh: any[] = [];
