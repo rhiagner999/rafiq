@@ -195,7 +195,19 @@ export default function QuizRunner({ meta, pool, all, mode, n, onFinish, onExit 
     rerender();
   }
 
-  function finishGroup(mem: any[], shown: boolean) {
+  function skipQ() {
+    const g = G.current!; const c = g.cur; const q = c.q;
+    if (c.done) return;
+    const exam = g.mode === 'exam';
+    if (c.grp) { finishGroup(c.grp, true, true); return; }
+    finalizeQ(q, { ratio: 0, yours: '(skipped)' }, false, 0, false);
+    c.done = true; c.r = { ratio: 0, g: null }; c.ok = false; c.earned = 0; c.shown = false; c.skipped = true;
+    if (exam) { setTimeout(() => { g.pendingToast && g.pendingToast(); next(); }, 350); rerender(); return; }
+    if (g.pendingToast) { const f = g.pendingToast; g.pendingToast = null; setTimeout(f, 500); }
+    rerender();
+  }
+
+  function finishGroup(mem: any[], shown: boolean, skipped?: boolean) {
     const g = G.current!; const c = g.cur;
     const exam = g.mode === 'exam', base = meta.TYPES.c.pts;
     let tot = 0;
@@ -207,7 +219,7 @@ export default function QuizRunner({ meta, pool, all, mode, n, onFinish, onExit 
       finalizeQ(m.q, { ratio: shown ? 0 : 1, yours: shown ? '(shown)' : m.sg.join(' ') }, !shown, e, shown);
     });
     g.i = mem[mem.length - 1].idx;
-    c.done = true; c.grpShown = shown; c.grpEarned = tot;
+    c.done = true; c.grpShown = shown; c.grpSkipped = !!skipped; c.grpEarned = tot;
     if (exam) { setTimeout(() => { g.pendingToast && g.pendingToast(); next(); }, 350); rerender(); return; }
     if (g.pendingToast) { const f = g.pendingToast; g.pendingToast = null; setTimeout(f, 500); }
     rerender();
@@ -495,7 +507,7 @@ export default function QuizRunner({ meta, pool, all, mode, n, onFinish, onExit 
             if (wbGrp && c.grpEarned !== undefined) {
               return (
                 <div className={'fb ' + (c.grpShown ? 'no' : 'ok') + ' fade'}>
-                  <div className="head"><span>{!c.grpShown ? <>✅ Excellent! <span className="ar" style={{ fontSize: 14, fontWeight: 600 }}>· ممتاز! إجابة كاملة</span></> : <>Answer shown <span className="ar" style={{ fontSize: 14, fontWeight: 600 }}>· تم عرض الإجابة</span></>}</span><span style={{ fontSize: 14 }}>+{c.grpEarned} pts</span></div>
+                  <div className="head"><span>{c.grpSkipped ? <>⏭ Skipped <span className="ar" style={{ fontSize: 14, fontWeight: 600 }}>· متخطي</span></> : !c.grpShown ? <>✅ Excellent! <span className="ar" style={{ fontSize: 14, fontWeight: 600 }}>· ممتاز! إجابة كاملة</span></> : <>Answer shown <span className="ar" style={{ fontSize: 14, fontWeight: 600 }}>· تم عرض الإجابة</span></>}</span><span style={{ fontSize: 14 }}>+{c.grpEarned} pts</span></div>
                   <div className="model"><div className="lbl">Model answer · الإجابة النموذجية</div>
                     {wbGrp.mem.map((m: any, i: number) => (
                       <div key={i}><p dir="auto">{m.q.q}</p><p dir="auto"><b>{m.q.a}</b></p></div>
@@ -506,7 +518,8 @@ export default function QuizRunner({ meta, pool, all, mode, n, onFinish, onExit 
             }
             let cls = ok ? 'ok' : r.ratio >= 0.3 ? 'part' : 'no';
             let title: any, tAr: string;
-            if (shown) { title = 'Answer shown'; tAr = 'تم عرض الإجابة'; cls = 'no'; }
+            if ((c as any).skipped) { title = '⏭ Skipped'; tAr = 'متخطي'; cls = 'no'; }
+            else if (shown) { title = 'Answer shown'; tAr = 'تم عرض الإجابة'; cls = 'no'; }
             else if (ok && r.ratio >= 0.99) { title = '✅ Excellent!'; tAr = 'ممتاز! إجابة كاملة'; }
             else if (ok) { title = '✅ Correct'; tAr = 'إجابة صحيحة'; }
             else if (r.ratio >= 0.3) { title = '⚠️ Partly correct'; tAr = 'إجابة جزئية — ناقصها شوية'; }
@@ -556,6 +569,7 @@ export default function QuizRunner({ meta, pool, all, mode, n, onFinish, onExit 
                   disabled={(q.t === 'm' && c.sel === null) || (q.t === 't' && c.sel === null) || (q.t === 'x' && Object.keys(c.xs).length < (q as any).rows.length)}
                   onClick={check}>{exam ? 'Next · التالي' : 'Check · تحقق'}</button>
               )}
+              <button className="btn ghost" id="skip" onClick={skipQ}>⏭ Skip · تخطي</button>
               {!g.cur.wb && SR && (
                 <div className="micbar">
                   <button className={'mic' + (micOn ? ' on' : '')} type="button" aria-pressed={micOn} onClick={toggleMic}>
