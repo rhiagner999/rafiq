@@ -16,6 +16,7 @@ export interface Meta {
   DUAS: string[]; CHEERS: string[]; DEAD: string[];
 }
 let META: Meta | null = null;
+export function metaNow() { return META; }
 export async function getMeta(): Promise<Meta> {
   if (META) return META;
   const r = await fetch('/data/meta.json');

@@ -57,7 +57,8 @@ function chSelect() {
   const yo = YEARS.find((x) => x.k === y) || YEARS[4];
   const yr = '<label>🎓 Year · السنة</label><span class="chip on" style="font-weight:800">' + yo.en + ' — ' + yo.ar + (yearLocked() ? ' 🔒' : '') + '</span>' + (!yearLocked() ? '<button class="btn ghost sm" data-act="yearchg">Change year · غيّر السنة</button>' : '');
   if (!subs.length) return '<div class="chbar">' + yr + '<div class="sub" style="flex-basis:100%">No subjects for this year yet — coming soon. · لسه مفيش مواد للسنة دي، قريبًا.</div></div>';
-  return '<div class="chbar">' + yr + '<label for="subsel">📖 Subject · المادة</label><select id="subsel" data-subsel>' + subs.map((s) => '<option value="' + s + '"' + (S.sub === s ? ' selected' : '') + '>' + ((SUBJECTS()[s] as any).ice || SUBJECTS()[s].ic) + ' ' + SUBJECTS()[s].en + ' — ' + SUBJECTS()[s].ar + '</option>').join('') + '</select><label for="chsel">📚 Chapter · الشابتر</label><select id="chsel" data-chsel>' + subChaptersL(S.sub).map((n) => '<option value="' + n + '"' + (+S.ch === +n ? ' selected' : '') + '>' + esc(chLabel(n)) + '</option>').join('') + '</select></div>';
+  const eff = subs.includes(S.sub) ? S.sub : subs[0];
+  return '<div class="chbar">' + yr + '<label for="subsel">📖 Subject · المادة</label><select id="subsel" data-subsel>' + subs.map((s) => '<option value="' + s + '"' + (eff === s ? ' selected' : '') + '>' + ((SUBJECTS()[s] as any).ice || SUBJECTS()[s].ic) + ' ' + SUBJECTS()[s].en + ' — ' + SUBJECTS()[s].ar + '</option>').join('') + '</select><label for="chsel">📚 Chapter · الشابتر</label><select id="chsel" data-chsel>' + subChaptersL(eff).map((n) => '<option value="' + n + '"' + (+S.ch === +n ? ' selected' : '') + '>' + esc(chLabel(n)) + '</option>').join('') + '</select></div>';
 }
 function copyText(t: string) { try { navigator.clipboard.writeText(t).then(() => toast('<div>Copied ✓ · تم النسخ</div>', 1800)); } catch (e) { toast('<div>Copied ✓ · تم النسخ</div>', 1800); } }
 function glinkBanner() { return (!S.accountKey || S.glinked) ? '' : '<div class="card mt2" style="border-color:rgba(245,165,36,.6)"><div class="row sb wrap"><div><b>⚠ Link your account with Google · اربط حسابك بجوجل</b><div class="sub">Sign-in will move to Google only soon. · الدخول قريبًا بجوجل بس.</div></div><button class="btn sm" data-act="glink">Link now · اربط الآن</button></div></div>'; }
@@ -187,14 +188,26 @@ function HtmlShell({ ctx, html, bind, bump }: { ctx: any; html: string; bind?: (
       try { const f = PL.st.form; if (f) { f[t.getAttribute('data-pl')!] = (t as HTMLInputElement).value; if (t.hasAttribute('data-plre')) { f.chs = []; bump(); } } } catch (err) {}
       return;
     }
-    if (t.hasAttribute('data-subsel')) {
-      S.sub = (t as HTMLSelectElement).value; S.ch = +subChaptersL(S.sub)[0];
-      cfg.topics = new Set(chTopics()); saveCfg(); save(); bump();
-    } else if (t.hasAttribute('data-chsel')) {
-      S.ch = +(t as HTMLSelectElement).value;
-      cfg.topics = new Set(chTopics()); saveCfg(); save(); bump();
-    }
+    if (t.hasAttribute('data-subsel') || t.hasAttribute('data-chsel')) return;
   }
+  useEffect(() => {
+    const root = ref.current; if (!root) return;
+    const h = (e: Event) => {
+      const t = e.target as HTMLElement;
+      if (t.hasAttribute('data-subsel')) {
+        S.sub = (t as HTMLSelectElement).value; S.ch = +subChaptersL(S.sub)[0];
+        cfg.topics = new Set(chTopics()); saveCfg(); save();
+        const cs = document.getElementById('chsel') as HTMLSelectElement | null;
+        if (cs) cs.innerHTML = subChaptersL(S.sub).map((n) => '<option value="' + n + '"' + (+S.ch === +n ? ' selected' : '') + '>' + esc(chLabel(n)) + '</option>').join('');
+        bump();
+      } else if (t.hasAttribute('data-chsel')) {
+        S.ch = +(t as HTMLSelectElement).value;
+        cfg.topics = new Set(chTopics()); saveCfg(); save(); bump();
+      }
+    };
+    root.addEventListener('change', h);
+    return () => root.removeEventListener('change', h);
+  }, []);
   return <div ref={ref} onClick={onClick} onChange={onChange} dangerouslySetInnerHTML={initObj.current} />;
 }
 let MLLAST: any = null;

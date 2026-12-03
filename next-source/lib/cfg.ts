@@ -1,6 +1,7 @@
 // Study-session config + academic year helpers (port of cfg/RCFG/year logic).
 'use client';
 import { S, save, DB } from './store';
+import { metaNow } from './data';
 import type { Meta } from './data';
 
 export const YEARS = [
@@ -13,7 +14,7 @@ export const YEARS = [
 export function curYear() { return S.year || 'y5'; }
 export function nextUnlock(at?: number) { const d = new Date(at || Date.now()); let u = new Date(d.getFullYear(), 5, 1); if (d >= u) u = new Date(d.getFullYear() + 1, 5, 1); return u; }
 export function yearLocked() { return !!S.year && Date.now() < nextUnlock(S.yearAt || Date.now()).getTime(); }
-export function setYear(y: string) { S.year = y; S.yearAt = Date.now(); save(); if (DB.ok() && S.uid) DB.patch('/players/' + S.uid, { year: y, yearAt: S.yearAt }).catch(() => {}); }
+export function setYear(y: string) { S.year = y; S.yearAt = Date.now(); const m = metaNow(); const subs = m ? Object.keys(m.SUBJECTS).filter((k) => m.SUBJECTS[k].yr === y) : []; if (subs.length && !subs.includes(S.sub)) { S.sub = subs[0]; const chs = Object.keys(m!.CHAPTERS).filter((n) => m!.CHAPTERS[n].sub === S.sub); if (chs.length) S.ch = +chs[0]; } save(); if (DB.ok() && S.uid) DB.patch('/players/' + S.uid, { year: y, yearAt: S.yearAt }).catch(() => {}); }
 
 export interface Cfg { mode: string; topics: Set<string>; types: Set<string>; n: number; }
 export let cfg: Cfg = { mode: 'review', topics: new Set(), types: new Set(['d', 'c', 'm', 't', 's', 'x']), n: 20 };
