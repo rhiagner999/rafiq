@@ -133,6 +133,7 @@ export default function AuthGate({ meta, onDone }: { meta: Meta; onDone: () => v
 
   function pickYear(k: string) {
     if (S.year) return;
+    (S as any).tourPending = true;
     setYear(k);
     toast('Saved. Welcome! · تم الحفظ، أهلاً بيك', 2500);
     onDone();

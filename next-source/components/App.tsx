@@ -9,6 +9,7 @@ import { getAuthInstance } from '@/lib/fbauth';
 import { Icon, ic } from './Icon';
 import { Avatar } from './Avatar';
 import AuthGate from './AuthGate';
+import Tour from './Tour';
 import { pushProfile } from '@/lib/profile';
 import '@/lib/view-extras';
 import { loadMyImages } from '@/lib/profile';
@@ -47,6 +48,7 @@ export default function App() {
   const [cur, setCur] = useState<{ v: string; a?: any }>({ v: 'dashboard' });
   const [toastState, setToastState] = useState<{ html: string; show: boolean }>({ html: '', show: false });
   const [modalHtml, setModalHtml] = useState<any>(null);
+  const [tourOn, setTourOn] = useState(false);
   const [, bump] = useState(0);
   const toastTimer = useRef<any>(null);
   const navStk = useRef<any[]>([]);
@@ -223,6 +225,20 @@ export default function App() {
   function isAdmin() { return ['محمدعبدالله', 'محمدالشاذلي'].includes(S.accountKey) || !!(S as any).admFlag; }
   function adminList(): string[] { return (window as any).__admins || []; }
 
+  useEffect(() => {
+    if (authed && ready && meta && (S as any).tourPending && !(S as any).tourDone) setTourOn(true);
+  }, [authed, ready, meta]);
+  useEffect(() => {
+    document.body.classList.toggle('touring', tourOn);
+    if (!tourOn) setModalHtml(null);
+    return () => document.body.classList.remove('touring');
+  }, [tourOn]);
+  function closeTour() {
+    (S as any).tourDone = Date.now();
+    delete (S as any).tourPending;
+    save();
+    setTourOn(false);
+  }
   // Guests get the full-screen sign-in gate; keep its loading state as before.
   if (!authed && !S.accountKey && !meta) {
     return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="sk" style={{ width: 220, height: 24 }}></div></div>;
@@ -304,6 +320,7 @@ export default function App() {
       <div id="modal" className={modalHtml && modalHtml.gate ? 'gate' : ''}>
         {modalHtml ? (modalHtml.gate ? <div className="gate-box fade">{modalHtml.node}</div> : <div className={'mbox fade' + (modalHtml.auth ? ' auth-mbox' : '')}>{modalHtml.node}</div>) : null}
       </div>
+      {tourOn && <Tour onDone={closeTour} />}
     </AppCtx.Provider>
   );
 }
