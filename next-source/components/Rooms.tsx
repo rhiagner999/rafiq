@@ -147,10 +147,25 @@ export default function ArenaView({ ctx, arg }: { ctx: any; arg?: any }) {
         if (!room) { clearInterval(R.poll); clearInterval(R.hb); R = null; toast('<div>The room was closed by the host · الروم اتقفل</div>', 3500); arenaHome(); return; }
         R.room = room;
         if (!room.players || !room.players[S.uid]) { clearInterval(R.poll); R = null; toast('<div>You are no longer in this room</div>', 3000); arenaHome(); return; }
+        if (R.phase === 'final' && room.rematch && String(room.rematch) !== code) { await followRematch(String(room.rematch)); return; }
         if (R.phase === 'lobby') { if (room.status === 'live') beginLive(); else lobbyView(); }
         else if (R.phase === 'live') { liveBoard(); }
         else if (R.phase === 'final') { finalView(); }
       } catch (e) { } finally { if (R) R.busy = 0; }
+    }
+    async function followRematch(code: string): Promise<boolean> {
+      try {
+        const r = await DB.get('/rooms/' + code);
+        if (!r) return false;
+        const pl = r.players || {};
+        if (!pl[S.uid]) {
+          if (r.status !== 'lobby' || Object.keys(pl).length >= ((r.cfg && r.cfg.cap) || 4)) return false;
+          await DB.put('/rooms/' + code + '/players/' + S.uid, { name: S.name || 'Player', seen: { '.sv': 'timestamp' }, j: { '.sv': 'timestamp' }, pts: 0, ans: 0, cor: 0 });
+        }
+        toast('<div>🔄 بدأت ماتش جديدة — داخلك عليها · Rematch started</div>', 2500);
+        enterRoom(code, r.host === S.uid);
+        return true;
+      } catch (e) { return false; }
     }
     function lobbyView() {
       if (!alive || !R || R.phase !== 'lobby') return;
@@ -159,7 +174,7 @@ export default function ArenaView({ ctx, arg }: { ctx: any; arg?: any }) {
       const slots: any[] = []; for (let i = 0; i < cap; i++) slots.push(pl[i]);
       const link = location.href.split('#')[0] + '#join=' + R.code;
       main('<div class="fade ar-lobby"><h1>Room Lobby</h1><div class="sub">Waiting for players · ' + pl.length + '/' + cap + '<span class="ar ar-opt"> · بنستنى اللاعبين</span></div><div class="grid g21 mt2"><div class="card"><h3>Players</h3><div class="mt">' + slots.map((p: any) => p ? '<div class="lrow' + (p.uid === S.uid ? ' me' : '') + '">' + avatar(p.name, '', !!on[p.uid], p.av, p.avm ? p.uid : null) + '<div class="n">' + esc(p.name) + (p.uid === r.host ? icH('crown', 'crown') + ' <span class="tag w">Host</span>' : '') + (p.uid === S.uid ? ' <span class="tag">You</span>' : '') + '<small>' + (on[p.uid] ? 'Online' : 'Offline') + '</small></div></div>' : '<div class="lrow" style="opacity:.5;border-style:dashed"><span class="av" style="background:var(--surface-3)">?</span><div class="n">Waiting for player…</div></div>').join('') + '</div></div>' +
-        '<div class="card"><h3>Room Code</h3><div class="code" style="margin:14px 0">' + R.code + '</div><div class="row"><button class="btn ghost grow" data-act="rcopy">' + icH('copy', 'sm') + ' Copy code</button><button class="btn ghost grow" data-act="rshare">' + icH('share', 'sm') + ' Share</button></div><div class="li" style="margin-top:14px"><div class="t"><b>' + r.cfg.n + ' questions · ' + r.cfg.timer + 's each</b><span>' + (r.cfg.topics || []).map((k: string) => TOPIC(k).en).join(', ') + '</span></div></div>' +
+        '<div class="card"><h3>Room Code</h3><div class="code" style="margin:14px 0">' + R.code + '</div><div class="row"><button class="btn ghost grow" data-act="rcopy">' + icH('copy', 'sm') + ' Copy code</button><button class="btn ghost grow" data-act="rshare">' + icH('share', 'sm') + ' Share</button></div><button class="btn block mt" data-act="rwa" style="background:#1faa53;border-color:#1faa53">💬 دعوة واتساب · WhatsApp invite</button><div class="li" style="margin-top:14px"><div class="t"><b>' + r.cfg.n + ' questions · ' + r.cfg.timer + 's each</b><span>' + (r.cfg.topics || []).map((k: string) => TOPIC(k).en).join(', ') + '</span></div></div>' +
         (R.host ? '<button class="btn big block mt2" data-act="rstart"' + (pl.length < 2 ? ' disabled' : '') + '>Start Competition</button><div class="note mt" style="text-align:center">' + (pl.length < 2 ? 'Need at least 2 players · محتاج لاعبين اتنين على الأقل' : 'Everyone ready? · الكل جاهز؟') + '</div>' : '<div class="note mt2" style="text-align:center">Waiting for the host to start… · في انتظار صاحب الروم</div>') +
         '<button class="btn ghost block mt" data-go="arena">Leave room</button></div></div></div>');
       if (r.ch) { const b = $('.sub'); if (b) b.insertAdjacentHTML('beforeend', '<br>⚔ Duel vs ' + esc(r.ch.toName) + (pl.length < 2 ? ' — waiting for acceptance' : '')); }
@@ -167,6 +182,7 @@ export default function ArenaView({ ctx, arg }: { ctx: any; arg?: any }) {
     }
     ACTL.rcopy = () => { if (R) copyText2(R.code); };
     ACTL.rshare = () => { if (!R) return; const t = 'Join my RAFIQ room! Code: ' + R.code + '\n' + R.link; if (navigator.share) navigator.share({ title: 'RAFIQ', text: t }).catch(() => { }); else copyText2(t); };
+    ACTL.rwa = () => { if (!R) return; const t = 'يلا نتنافس في رفيق 💪 أسئلة من المنهج ومين يجمع نقاط أكتر!\nكود الروم: ' + R.code + '\nادخل على طول من اللينك: ' + R.link; window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); };
     ACTL.rstart = async () => { if (!R || !R.host) return; try { await DB.patch('/rooms/' + R.code, { status: 'live', startAt: { '.sv': 'timestamp' } }); pollRoom(); } catch (e) { } };
 
     function beginLive() {
@@ -223,10 +239,28 @@ export default function ArenaView({ ctx, arg }: { ctx: any; arg?: any }) {
       const all = pl.every((p: any) => p.done);
       const sig = JSON.stringify(pl.map((p: any) => [p.uid, p.pts, p.done])); if (R.fsig === sig) return; R.fsig = sig;
       const me = pl.findIndex((p: any) => p.uid === S.uid) + 1;
-      if (all && !R.saved) { R.saved = true; const x = ((S as any).rooms || []).find((z: any) => z.code === R.code); if (x) { x.rank = me; x.pts = R.me.pts; } save(); clearInterval(R.poll); clearInterval(R.hb); }
+      if (all && !R.saved) { R.saved = true; const x = ((S as any).rooms || []).find((z: any) => z.code === R.code); if (x) { x.rank = me; x.pts = R.me.pts; } save(); }
       const pod = [pl[1], pl[0], pl[2]].map((p: any) => p ? '<div class="pc' + (p === pl[0] ? ' p1' : '') + '">' + (p === pl[0] ? icH('crown', 'crown') : '') + avatar(p.name, 'lg', undefined, p.av, p.avm ? p.uid : null) + '<b>' + esc(p.name) + '</b><span>' + (p.pts || 0) + ' pts</span></div>' : '<div></div>').join('');
-      main('<div class="fade ar-final"><h1>' + (all ? 'Final Results 🏆' : 'Waiting for others…') + '</h1><div class="sub">' + (all ? (me === 1 ? 'You won! · مبروك، انت الأول 🎉' : 'You finished #' + me) : 'Your score is saved · ' + pl.filter((p: any) => !p.done).length + ' still playing') + '</div><div class="podium mt2">' + pod + '</div><div class="card"><h3>Standings</h3><div class="mt">' + pl.map((p: any, i: number) => '<div class="lrow' + (p.uid === S.uid ? ' me' : '') + (i === 0 && all ? ' top' : '') + '"><span class="rank r' + (i < 3 ? i + 1 : '') + '">' + (i + 1) + '</span>' + avatar(p.name, '', !!on[p.uid], p.av, p.avm ? p.uid : null) + '<div class="n">' + esc(p.name) + (i === 0 && all ? icH('crown', 'crown') : '') + (p.uid === r.host ? ' <span class="tag w">Host</span>' : '') + '<small>' + (p.cor || 0) + '/' + r.cfg.n + ' correct · ' + (p.done ? 'Finished' : 'Playing…') + '</small></div><div class="p">' + (p.pts || 0) + '<small>pts</small></div></div>').join('') + '</div></div><div class="row wrap mt2"><button class="btn" data-act="rfShareRoom">📤 ' + tr('Share result', 'شارك النتيجة') + '</button><button class="btn" data-go="arena">Back to Arena</button><button class="btn ghost" data-go="board">Global Leaderboard</button></div></div>');
+      main('<div class="fade ar-final"><h1>' + (all ? 'Final Results 🏆' : 'Waiting for others…') + '</h1><div class="sub">' + (all ? (me === 1 ? 'You won! · مبروك، انت الأول 🎉' : 'You finished #' + me) : 'Your score is saved · ' + pl.filter((p: any) => !p.done).length + ' still playing') + '</div><div class="podium mt2">' + pod + '</div><div class="card"><h3>Standings</h3><div class="mt">' + pl.map((p: any, i: number) => '<div class="lrow' + (p.uid === S.uid ? ' me' : '') + (i === 0 && all ? ' top' : '') + '"><span class="rank r' + (i < 3 ? i + 1 : '') + '">' + (i + 1) + '</span>' + avatar(p.name, '', !!on[p.uid], p.av, p.avm ? p.uid : null) + '<div class="n">' + esc(p.name) + (i === 0 && all ? icH('crown', 'crown') : '') + (p.uid === r.host ? ' <span class="tag w">Host</span>' : '') + '<small>' + (p.cor || 0) + '/' + r.cfg.n + ' correct · ' + (p.done ? 'Finished' : 'Playing…') + '</small></div><div class="p">' + (p.pts || 0) + '<small>pts</small></div></div>').join('') + '</div></div><div class="row wrap mt2"><button class="btn" data-act="rrematch">🔄 ' + tr('Rematch', 'إعادة المباراة') + '</button><button class="btn" data-act="rfShareRoom">📤 ' + tr('Share result', 'شارك النتيجة') + '</button><button class="btn" data-go="arena">Back to Arena</button><button class="btn ghost" data-go="board">Global Leaderboard</button></div></div>');
     }
+    ACTL.rrematch = async function (el: HTMLElement) {
+      if (!R || !R.room) return;
+      (el as HTMLButtonElement).disabled = true;
+      try {
+        const old = R.code;
+        const existing = await DB.get('/rooms/' + old + '/rematch').catch(() => null);
+        if (existing) { const okFollow = await followRematch(String(existing)); if (!okFollow) (el as HTMLButtonElement).disabled = false; return; }
+        const cfg = R.room.cfg || {};
+        RCFG.topics = new Set(cfg.topics || []); RCFG.types = new Set(cfg.types || ['m', 't']); RCFG.n = cfg.n || 10; RCFG.timer = cfg.timer || 30; RCFG.cap = cfg.cap || 4; RCFG.ar = cfg.ar !== false;
+        const pool = ALL.filter((q: any) => RCFG.topics.has(q.tp) && RCFG.types.has(q.t));
+        if (!pool.length) { toast('<div>تعذر تجهيز أسئلة الماتش الجديد · Could not load rematch questions</div>', 3000); (el as HTMLButtonElement).disabled = false; return; }
+        const qids = shuffle(pool).slice(0, Math.min(RCFG.n, pool.length)).map((q: any) => q.id);
+        let code: string = '', tries = 0; do { code = genCode2(); tries++; } while (tries < 8 && await DB.get('/rooms/' + code));
+        await DB.put('/rooms/' + code, { host: S.uid, status: 'lobby', created: { '.sv': 'timestamp' }, cfg: { timer: RCFG.timer, cap: RCFG.cap, n: qids.length, topics: [...RCFG.topics], types: [...RCFG.types], ar: RCFG.ar }, qids, players: { [S.uid]: { name: S.name || 'Host', seen: { '.sv': 'timestamp' }, j: { '.sv': 'timestamp' }, pts: 0, ans: 0, cor: 0 } }, rematchOf: old });
+        await DB.patch('/rooms/' + old, { rematch: code }).catch(() => { });
+        enterRoom(code, true);
+      } catch (e) { toast('<div>مشكلة في إنشاء ماتش جديد · Could not start a rematch</div>', 3000); (el as HTMLButtonElement).disabled = false; }
+    };
     ACTL.rfShareRoom = () => {
       if (!R || !R.room) return;
       const pl = plist(R.room).sort((a: any, b: any) => (b.pts || 0) - (a.pts || 0));
