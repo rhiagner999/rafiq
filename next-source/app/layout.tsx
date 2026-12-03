@@ -6,8 +6,8 @@ export const metadata: Metadata = {
   description: 'Rafiq Nursing question bank, study and friends arena.',
   manifest: '/manifest.webmanifest',
   icons: { icon: '/icon-192.png', apple: '/icon-192.png' },
-  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'رفيق' },
-  other: { 'mobile-web-app-capable': 'yes' },
+  appleWebApp: { statusBarStyle: 'black-translucent', title: 'رفيق' },
+  other: { 'mobile-web-app-capable': 'yes', 'apple-mobile-web-app-capable': 'yes' },
 };
 export const viewport: Viewport = {
   themeColor: '#0b1020',
