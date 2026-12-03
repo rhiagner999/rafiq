@@ -2,7 +2,7 @@
    Two cache tiers: CACHE (shell + hashed build files, replaced on each deploy)
    and DATA_CACHE (question bank + meta, survives deploys so a version bump
    never forces re-downloading megabytes of data). */
-const CACHE = 'rafiq-next-v34';
+const CACHE = 'rafiq-next-v35';
 const DATA_CACHE = 'rafiq-data';
 const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
@@ -54,17 +54,26 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  /* big data files (question bank, qmap, shards): stale-while-revalidate.
-     Instant from cache; refreshed in the background for the next visit.
+  /* big data files (question bank, qmap, shards): conditional revalidation.
+     We revalidate every load with the cached ETag/Last-Modified, so unchanged
+     files cost a tiny 304 and updated data shows on THIS load, not the next
+     one. Offline (or any network failure) falls back to the cached copy.
      Lives in DATA_CACHE which survives deploys. */
   if (url.pathname.indexOf('/data/') === 0) {
     e.respondWith(
       caches.open(DATA_CACHE).then((c) => c.match(req).then((hit) => {
-        const net = fetch(req).then((res) => {
-          if (res && res.ok) c.put(req, res.clone());
-          return res;
-        }).catch(() => hit);
-        return hit || net;
+        const cond = {};
+        if (hit) {
+          const et = hit.headers.get('ETag');
+          const lm = hit.headers.get('Last-Modified');
+          if (et) cond['If-None-Match'] = et;
+          else if (lm) cond['If-Modified-Since'] = lm;
+        }
+        return fetch(req, { headers: cond, cache: 'no-store' }).then((res) => {
+          if (res && res.status === 304 && hit) return hit;
+          if (res && res.ok) { c.put(req, res.clone()); return res; }
+          return hit || res;
+        }).catch(() => hit || Response.error());
       }))
     );
     return;

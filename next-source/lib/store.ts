@@ -194,7 +194,14 @@ export async function pullCloud() {
   const def = defState(), d = c.data, cr = Number(c.rev) || 0, lr = Number(S.rev) || 0, cReset = Number(d.resetAt) || 0, lReset = Number(S.resetAt) || 0;
   const cf: any = {}; for (const k of Object.keys(def)) { if (NOCLOUD.includes(k)) continue; cf[k] = k in d ? d[k] : def[k]; }
   if (cReset > lReset) { for (const k of Object.keys(cf)) S[k] = cf[k]; S.rev = cr; cloudReady = true; return; }
-  if (lReset > cReset) { cloudReady = true; await pushNow(); return; }
+  if (lReset > cReset) {
+    // Local was reset more recently than the cloud copy. Only let the local
+    // reset overwrite the cloud when the cloud has no writes this device has
+    // never seen; otherwise a restored/merged cloud state (newer rev) would be
+    // silently wiped by a possibly-empty local state.
+    if (cr > lr) { for (const k of Object.keys(cf)) S[k] = cf[k]; S.rev = cr; cloudReady = true; save(true); return; }
+    cloudReady = true; await pushNow(); return;
+  }
   const L = { pts: S.pts, ans: S.ans, cor: S.cor, secs: S.secs, q: S.q || {}, days: S.days || {}, week: S.week, saved: S.saved || {}, errSnaps: S.errSnaps || [], dgoal: S.dgoal || null, srs: S.srs || {}, badges: S.badges || {}, dchal: S.dchal || {}, srsGrad: S.srsGrad || 0, maxStreak: S.maxStreak || 0 };
   if (cr > lr) { for (const k of Object.keys(cf)) S[k] = cf[k]; }
   const mx = (a: any, b: any) => Math.max(Number(a) || 0, Number(b) || 0);

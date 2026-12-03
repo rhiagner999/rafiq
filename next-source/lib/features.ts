@@ -158,16 +158,24 @@ export async function loadAllQuestions(): Promise<Q[]> {
   ALLQS=all;
   return all;
 }
+function searchIndex(all: Q[]): { q: Q; txt: string }[] {
+  // Built once (was the dead RF.searchIdx plan): normalizing 23k questions on
+  // every search froze low-end phones; indexOf over prebuilt strings is fast.
+  if (!RF.searchIdx || RF.searchIdx.length !== all.length) {
+    RF.searchIdx = all.map((q) => ({ q, txt: RF.normS(RF.qText(q) + ' ' + RF.correctText(q) + ' ' + RF.explText(q)) }));
+  }
+  return RF.searchIdx;
+}
 export async function doSearch(term: string): Promise<{ q: Q; score: number }[]> {
   const all = await loadAllQuestions();
   const toks = RF.normS(term).split(' ').filter((w: string) => w.length >= 2);
   if (!toks.length) return [];
+  const idx = searchIndex(all);
   const out: { q: Q; score: number }[] = [];
-  for (const q of all) {
-    const txt = RF.normS(RF.qText(q) + ' ' + RF.correctText(q) + ' ' + RF.explText(q));
+  for (const row of idx) {
     let s = 0;
-    for (const w of toks) if (txt.indexOf(w) > -1) s++;
-    if (s >= Math.min(2, toks.length)) out.push({ q, score: s });
+    for (const w of toks) if (row.txt.indexOf(w) > -1) s++;
+    if (s >= Math.min(2, toks.length)) out.push({ q: row.q, score: s });
   }
   out.sort((a, b) => b.score - a.score);
   return out;

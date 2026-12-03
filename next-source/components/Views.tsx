@@ -4,6 +4,7 @@
 // click handler maps data-act / data-go / data-rf-save exactly like the original ACT map.
 import React, { useEffect, useRef, useState } from 'react';
 import { S, save, toast, tr, esc, L, nfmt, lvlOf, dkey, weekKey, fmt, ago, mastered, DB, syncNow, pushNow, defState, replaceS, passwordDigest, accountKeyOf } from '@/lib/store';
+import { findQuestionById } from '@/lib/data';
 import type { Q, Meta } from '@/lib/data';
 import { loadAllQuestionsP } from '@/lib/datax';
 import { YEARS, curYear, yearLocked, setYear, cfg, saveCfg, initCfg } from '@/lib/cfg';
@@ -411,7 +412,12 @@ ACT.r2Share = (el) => {
   else if (navigator.clipboard) { navigator.clipboard.writeText(txt).then(() => toast('<div>' + tr('Copied, paste it anywhere', 'اتنسخ، الصقه في أي مكان') + '</div>', 2500)).catch(() => {}); }
 };
 ACT.rfSavedStart = () => { const qs = rfSavedList().filter((x) => x.q).map((x) => x.q); if (!qs.length) { toast(tr('No saved questions available', 'مفيش أسئلة محفوظة متاحة'), 2500); return; } startSession(qs, 'review', qs.length); };
-ACT.rfSavedOpen = (el) => { const q = BYID[el.dataset.q!]; if (!q) { toast(tr('This question is no longer available', 'السؤال ده مبقاش متاح'), 2500); return; } startSession([q], 'review', 1); };
+ACT.rfSavedOpen = async (el) => {
+  let q = BYID[el.dataset.q!] || null;
+  if (!q) { try { q = await findQuestionById(el.dataset.q!); } catch (e) { q = null; } }
+  if (!q) { toast(tr('This question is no longer available', 'السؤال ده مبقاش متاح'), 2500); return; }
+  startSession([q], 'review', 1);
+};
 ACT.rfShareResult = (el, ctx) => openShare(ctx);
 ACT.rfExportErr = (el, ctx) => { exportSelection=null; showExportMenu(ctx); };
 ACT.rfExportProfile = (el,ctx)=>{RF.ensureState();const sub=(document.getElementById('rfExpSub') as HTMLSelectElement)?.value||'all';const ch=(document.getElementById('rfExpCh') as HTMLSelectElement)?.value||'all';exportSelection=S.errSnaps.filter((s:any)=>(sub==='all'||s.sub===sub)&&(ch==='all'||String(s.ch)===ch));showExportMenu(ctx);};
@@ -900,7 +906,7 @@ function SavedView({ ctx }: { ctx: any }) {
   const avail = list.filter((x) => x.q), gone = list.filter((x) => !x.q);
   const chOpts = filt.sub === 'all' ? [] : subChaptersL(filt.sub);
   const item = (x: any) => {
-    if (!x.q) return '<div class="li"><div class="t"><b>' + tr('Unavailable question', 'سؤال غير متاح') + '</b><span>' + tr('This question is no longer in the question bank.', 'السؤال ده مبقاش موجود في بنك الأسئلة.') + '</span></div><button class="btn ghost sm" data-rf-save="' + esc(x.qid) + '">' + tr('Delete', 'حذف') + '</button></div>';
+    if (!x.q) return '<div class="li"><div class="t"><b>' + tr('Not loaded yet', 'لسه مش متحمّل') + '</b><span>' + tr('Tap Open to load it. If it was removed from the bank you will see a note.', 'اضغط فتح عشان يتحمّل. لو كان اتشال من البنك هتظهرلك ملاحظة.') + '</span></div><div class="row"><button class="btn sm" data-act="rfSavedOpen" data-q="' + esc(x.qid) + '">' + tr('Open', 'فتح') + '</button><button class="btn ghost sm" data-rf-save="' + esc(x.qid) + '">' + tr('Delete', 'حذف') + '</button></div></div>';
     const q = x.q;
     return '<div class="li"><div class="t"><b style="font-weight:600">' + esc(RF.qText(q)).slice(0, 110) + '</b><span>' + esc(RF.subName(METAR, (RF.chapterOf(METAR, q.tp) || {}).sub)) + ' · ' + esc(RF.chName(METAR, q.tp)) + ' · ' + esc((TYPES() as any)[q.t] ? (TYPES() as any)[q.t].en : q.t) + ' · ' + new Date(x.at).toLocaleDateString(L() === 'ar' ? 'ar-EG' : 'en-GB') + '</span></div><div class="row"><button class="btn sm" data-act="rfSavedOpen" data-q="' + esc(x.qid) + '">' + tr('Open', 'فتح') + '</button>' + RF.starBtn(x.qid) + '</div></div>';
   };
