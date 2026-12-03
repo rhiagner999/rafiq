@@ -1,9 +1,27 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
+const SITE_URL = 'https://rafiq-nursing.com';
+const SITE_TITLE = 'رفيق | بنك أسئلة التمريض — ذاكر صح';
+const SITE_DESC = 'منصة رفيق المجانية لطلاب التمريض: بنك أسئلة بالعربي من منهجك، بطاقات مراجعة، تحديات مع أصحابك، نقاط وسلسلة يومية تخليك تذاكر كل يوم وتجهز للامتحان.';
+
 export const metadata: Metadata = {
-  title: 'RAFIQ | رفيق',
-  description: 'Rafiq Nursing question bank, study and friends arena.',
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESC,
+  keywords: ['تمريض', 'أسئلة تمريض', 'بنك أسئلة تمريض', 'اختبارات تمريض', 'مراجعة تمريض', 'nursing questions', 'rafiq nursing', 'رفيق'],
+  alternates: { canonical: '/' },
+  robots: { index: true, follow: true },
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESC,
+    url: SITE_URL,
+    siteName: 'رفيق | RAFIQ',
+    type: 'website',
+    locale: 'ar_EG',
+    images: [{ url: '/og-cover.png', width: 1200, height: 630, alt: 'رفيق — بنك أسئلة التمريض' }],
+  },
+  twitter: { card: 'summary_large_image', title: SITE_TITLE, description: SITE_DESC, images: ['/og-cover.png'] },
   manifest: '/manifest.webmanifest',
   icons: { icon: '/icon-192.png', apple: '/icon-192.png' },
   appleWebApp: { statusBarStyle: 'black-translucent', title: 'رفيق' },
