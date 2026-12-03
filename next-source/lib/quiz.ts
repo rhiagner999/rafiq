@@ -8,8 +8,20 @@ export const ARQ = (q: any) => /^(u4_|p5_)/.test((q && q.tp) || '');
 export const LT = (i: number, q: any) => (ARQ(q) ? 'أبجدهو'[i] : String.fromCharCode(65 + i));
 
 /* ---- keyword grading ---- */
+// Symbols that are real answers (Excel formulas, set notation, units) must survive
+// normalisation, otherwise "=" or "Ø" can never match and the answer is marked wrong.
+const SYM = '=^%*+/<>Øø∪∩μ°±≤≥÷×²³√π';
+const STRIP = new RegExp('[^a-z0-9؀-ۿ.,\\-\\s' + SYM + ']', 'g');
 export function norm(s: any) {
-  return ' ' + String(s).toLowerCase().replace(/[–—]/g, '-').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^a-z0-9؀-ۿ.,\-\s]/g, ' ').replace(/,/g, ' ').replace(/\.(?=\s|$)/g, ' ').replace(/\s+/g, ' ') + ' ';
+  return ' ' + String(s).toLowerCase()
+    .replace(/[–—]/g, '-')
+    .replace(/[ً-ْـ]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(STRIP, ' ')
+    .replace(/\s*([=^%*+/<>+])\s*/g, '$1')
+    .replace(/,/g, ' ')
+    .replace(/\.(?=\s|$)/g, ' ')
+    .replace(/\s+/g, ' ') + ' ';
 }
 export function lev(a: string, b: string): number {
   const m = a.length, n = b.length;
@@ -22,6 +34,12 @@ export function altHit(text: string, toks: string[], alt: string): boolean {
   const a = norm(alt).trim(); if (!a) return false;
   if (/^[0-9.,\-]+$/.test(a)) { const re = new RegExp('(^|[^0-9.])' + a.replace(/[.\-]/g, '\\$&') + '($|[^0-9.]|\\.(?![0-9]))'); return re.test(text); }
   if (text.indexOf(a) >= 0) return true;
+  // Word-level match: Arabic prefixes (ال/و/ب) and inflection (بيئية vs البيئية) must not
+  // turn a correct answer into a miss. A multi-word keyword needs all of its words present.
+  const hasWord = (w: string) => text.indexOf(w) >= 0 || (w.length > 4 && w.slice(0, 2) === 'ال' && text.indexOf(w.slice(2)) >= 0);
+  const words = a.split(' ').filter((w) => w.length >= 3);
+  if (words.length >= 2 && words.every(hasWord)) return true;
+  if (words.length === 1 && a.length >= 4 && hasWord(a)) return true;
   if (a.length >= 6 && a.indexOf(' ') < 0) { for (const t of toks) { if (t.length >= 4 && t[0] === a[0] && lev(a, t.slice(0, a.length)) <= 1) return true; } }
   return false;
 }

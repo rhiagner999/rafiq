@@ -157,6 +157,42 @@ export default function App() {
   }
   useEffect(() => { applyLangTheme(); });
 
+  /* Per-view document title + canonical, so a page keeps its own title after
+     hydration (the static HTML already ships one per route). */
+  useEffect(() => {
+    const TITLES: Record<string, [string, string]> = {
+      dashboard: ['رفيق | بنك أسئلة التمريض — ذاكر صح', ''],
+      study: ['المذاكرة والتدريب — أسئلة تمريض بالعربي | رفيق', 'study'],
+      subjects: ['مواد التمريض والشابترات | رفيق', 'subjects'],
+      flashcards: ['بطاقات المراجعة (كروتي) | رفيق', 'flashcards'],
+      arena: ['ساحة الأصدقاء — تحديات ومباريات | رفيق', 'arena'],
+      leaderboard: ['المتصدرون — ترتيب النقاط | رفيق', 'leaderboard'],
+      daily: ['تحدي اليوم — سلسلة المذاكرة | رفيق', 'daily'],
+      badges: ['الأوسمة والإنجازات | رفيق', 'badges'],
+      stats: ['إحصائياتك — دقة الإجابات والنقاط | رفيق', 'stats'],
+      progress: ['تقدمك في المنهج | رفيق', 'progress'],
+      saved: ['أسئلتي المحفوظة | رفيق', 'saved'],
+      review: ['مراجعة الأخطاء | رفيق', 'review'],
+      results: ['سجل النتائج | رفيق', 'results'],
+      profile: ['الملف الشخصي | رفيق', 'profile'],
+      settings: ['الإعدادات | رفيق', 'settings'],
+      plan: ['خطتي — خطة المذاكرة اليومية | رفيق', 'plan'],
+      bebo: ['بيبو — مساعد المذاكرة | رفيق', 'bebo'],
+      admin: ['لوحة المشرفين | رفيق', 'admin'],
+      contact: ['مراسلة الإدارة | رفيق', 'message-admin'],
+    };
+    // The URL path wins: a crawler (or a direct link) is not "navigating" inside the app,
+    // so the static per-route title must survive hydration.
+    const pth = location.pathname.replace(/^\/+|\/+$/g, '');
+    const byPath: Record<string, [string, string]> = {};
+    Object.keys(TITLES).forEach((k) => { const t = TITLES[k]; if (t[1]) byPath[t[1]] = t; });
+    const hit = (pth && byPath[pth]) || (pth === '' ? TITLES.dashboard : TITLES[cur && cur.v ? cur.v : 'dashboard']);
+    if (!hit) return;
+    document.title = hit[0];
+    const link = document.querySelector('link[rel="canonical"]');
+    if (link) link.setAttribute('href', 'https://rafiq-nursing.com/' + (hit[1] ? hit[1] + '/' : ''));
+  }, [cur && cur.v]);
+
   /* navigation (port of go/navPush/popstate) */
   function navPush(e: any) {
     const t = navStk.current[navPos.current - 1];

@@ -7,14 +7,12 @@ const SITE_DESC = 'منصة رفيق المجانية لطلاب التمريض:
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: SITE_TITLE,
   description: SITE_DESC,
   keywords: ['تمريض', 'أسئلة تمريض', 'بنك أسئلة تمريض', 'اختبارات تمريض', 'مراجعة تمريض', 'nursing questions', 'rafiq nursing', 'رفيق'],
   alternates: { canonical: '/' },
   robots: { index: true, follow: true },
   openGraph: {
-    title: SITE_TITLE,
-    description: SITE_DESC,
+      description: SITE_DESC,
     url: SITE_URL,
     siteName: 'رفيق | RAFIQ',
     type: 'website',
@@ -40,7 +38,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Start fetching boot data while the JS bundle downloads */}
         <link rel="preload" href="/data/meta.json" as="fetch" crossOrigin="anonymous" />
-        <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+        <link rel="preconnect" href="https://cdn.onesignal.com" />
+        <link rel="dns-prefetch" href="https://qabank-6f97a-default-rtdb.firebaseio.com" />
+        {/* OneSignal is not needed for first paint: load it after the page is idle so it
+            stays out of the main-thread blocking window on mobile. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){function L(){if(window.__osL)return;window.__osL=1;var s=document.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.defer=true;document.head.appendChild(s);}function W(){setTimeout(L,600);}if(document.readyState==='complete'){W();}else{window.addEventListener('load',W);}})();",
+          }}
+        />
       </head>
       <body>{children}</body>
     </html>

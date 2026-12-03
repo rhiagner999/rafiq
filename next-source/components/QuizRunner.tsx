@@ -540,11 +540,11 @@ export default function QuizRunner({ meta, pool, all, mode, n, onFinish, onExit 
                 )}
                 {q.t === 'm' && (
                   <div className="model"><div className="lbl">Correct answer · الإجابة الصحيحة</div>
-                    <p><b>{LT(q.c!, q)}) {q.o![q.c!]}</b></p><p className="ar">{q.oa![q.c!]}</p><p>{q.e}</p><p className="ar">{q.ea}</p>
+                    <p><b>{LT(q.c!, q)}) {q.o![q.c!]}</b></p><p className="ar">{q.oa![q.c!]}</p>{q.e ? <p>{q.e}</p> : null}{q.ea ? <p className="ar">{q.ea}</p> : null}
                   </div>
                 )}
                 {q.t === 't' && (
-                  <div className="model"><div className="lbl">{q.v ? 'This statement is TRUE · العبارة صحيحة' : 'This statement is FALSE · العبارة خطأ'}</div><p>{q.e}</p><p className="ar">{q.ea}</p></div>
+                  <div className="model"><div className="lbl">{q.v ? 'This statement is TRUE · العبارة صحيحة' : 'This statement is FALSE · العبارة خطأ'}</div>{q.e ? <p>{q.e}</p> : null}{q.ea ? <p className="ar">{q.ea}</p> : null}</div>
                 )}
                 {q.t === 'x' && (
                   <div className="model"><div className="lbl">Full table in Flashcards → Tables · الجدول الكامل</div><p><b>{q.tbl.title}</b></p><p className="ar">{q.tbl.titleAr}</p></div>

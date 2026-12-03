@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "prebuild": "node scripts/build-data.mjs"
+    "prebuild": "node scripts/build-data.mjs",
+    "postbuild": "node scripts/postbuild-routes.mjs"
   },
   "dependencies": {
     "next": "15.5.6",
