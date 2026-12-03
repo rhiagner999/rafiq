@@ -1449,3 +1449,74 @@ input[type=search]:focus{border-color:var(--primary)}
 
 .adm .admon h3{display:flex;align-items:center;gap:8px}
 .adm .admon .dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.18)}
+
+/* ===== v46: login + onboarding glow-up ===== */
+#modal.gate:not(:empty){overflow-x:hidden}
+#modal.gate:not(:empty):before,#modal.gate:not(:empty):after{content:"";position:fixed;pointer-events:none;border-radius:50%;filter:blur(90px);z-index:0}
+#modal.gate:not(:empty):before{width:420px;height:420px;top:-130px;left:-110px;background:radial-gradient(circle,rgba(61,123,255,.5),transparent 65%);animation:gateblob1 16s ease-in-out infinite alternate}
+#modal.gate:not(:empty):after{width:400px;height:400px;bottom:-150px;right:-90px;background:radial-gradient(circle,rgba(147,97,255,.38),transparent 65%);animation:gateblob2 19s ease-in-out infinite alternate}
+@keyframes gateblob1{to{transform:translate(130px,70px) scale(1.18)}}
+@keyframes gateblob2{to{transform:translate(-110px,-80px) scale(1.12)}}
+.gate-box{position:relative;z-index:1}
+.gate-page{animation:gatein .55s cubic-bezier(.22,1,.36,1) both}
+.gate-page>*{animation:gaterise .55s cubic-bezier(.22,1,.36,1) both}
+.gate-page>*:nth-child(2){animation-delay:.06s}
+.gate-page>*:nth-child(3){animation-delay:.12s}
+.gate-page>*:nth-child(4){animation-delay:.18s}
+.gate-page>*:nth-child(5){animation-delay:.24s}
+.gate-page>*:nth-child(6){animation-delay:.3s}
+@keyframes gatein{from{opacity:0;transform:translateY(20px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes gaterise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#modal.gate:not(:empty):before,#modal.gate:not(:empty):after,.gate-page,.gate-page>*,.yeargrid button{animation:none!important}}
+:root:not([data-theme="light"]) .gate-page .auth-title{background:linear-gradient(135deg,#fff 30%,#a9c2ff 85%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+:root[data-theme="light"] .gate-page .auth-title{background:linear-gradient(135deg,#12224a,#3d6fe8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.gate-feats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:20px}
+.gate-feats span{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--border);border-radius:99px;background:rgba(127,145,190,.06);font-size:11px;font-weight:700;color:var(--muted)}
+.gate-feats svg{width:13px;height:13px;color:#8db0ff}
+:root[data-theme="light"] .gate-feats svg{color:var(--primary-600)}
+.gbtn{position:relative;overflow:hidden}
+.gbtn:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(61,123,255,.16) 50%,transparent 65%);transform:translateX(-130%);transition:transform .65s ease}
+.gbtn:hover:after{transform:translateX(130%)}
+.yeargrid{gap:12px;grid-auto-rows:1fr}
+.yeargrid button{text-wrap:balance;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:88px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012)),var(--surface-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);transition:transform .18s cubic-bezier(.22,1,.36,1),border-color .18s,box-shadow .25s;animation:gaterise .55s cubic-bezier(.22,1,.36,1) both}
+.yeargrid button:nth-child(1){animation-delay:.1s}
+.yeargrid button:nth-child(2){animation-delay:.16s}
+.yeargrid button:nth-child(3){animation-delay:.22s}
+.yeargrid button:nth-child(4){animation-delay:.28s}
+.yeargrid button:nth-child(5){animation-delay:.34s}
+.yeargrid button:before{content:"";position:absolute;top:0;left:16%;right:16%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#4b86ff,transparent);opacity:0;transition:opacity .2s}
+.yeargrid button:hover{transform:translateY(-2px);border-color:var(--primary);box-shadow:0 14px 30px -14px var(--primary-glow),inset 0 1px 0 rgba(255,255,255,.06)}
+.yeargrid button:hover:before{opacity:1}
+.yeargrid button:active{transform:scale(.965)}
+.yeargrid button:focus-visible{outline:2px solid #8fb4ff;outline-offset:2px}
+.ybadge{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;margin-bottom:3px;font-size:14px;font-weight:850;color:#fff;background:linear-gradient(140deg,#4b86ff,#214de0);box-shadow:0 6px 16px -6px var(--primary-glow)}
+
+/* ===== v47: gate personality - hero, ecg, floating crosses ===== */
+.gate-fx{display:contents}
+.gate-fx i{position:fixed;bottom:-30px;z-index:0;pointer-events:none;width:14px;height:14px;opacity:0;animation:crossfloat 12s linear infinite}
+.gate-fx i:before,.gate-fx i:after{content:"";position:absolute;background:linear-gradient(180deg,#6da2ff,#3d6fe8);border-radius:2px}
+.gate-fx i:before{left:50%;top:0;width:4px;height:100%;transform:translateX(-50%)}
+.gate-fx i:after{top:50%;left:0;height:4px;width:100%;transform:translateY(-50%)}
+.gate-fx i:nth-child(1){left:8%;animation-delay:0s;animation-duration:13s}
+.gate-fx i:nth-child(2){left:26%;animation-delay:4s;animation-duration:11s;width:10px;height:10px}
+.gate-fx i:nth-child(3){left:48%;animation-delay:8s;animation-duration:14s}
+.gate-fx i:nth-child(4){left:70%;animation-delay:2s;animation-duration:12s;width:11px;height:11px}
+.gate-fx i:nth-child(5){left:88%;animation-delay:6s;animation-duration:10s}
+@keyframes crossfloat{0%{transform:translateY(0) rotate(0);opacity:0}12%{opacity:.16}85%{opacity:.12}100%{transform:translateY(-108vh) rotate(100deg);opacity:0}}
+.gate-hero{position:relative;display:flex;justify-content:center;align-items:center;margin:4px 0 12px;min-height:96px}
+.gate-hero .auth-logo{position:relative;z-index:1;margin:0}
+.gate-ring{position:absolute;left:50%;top:50%;width:160px;height:160px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(61,123,255,.28),transparent 62%);animation:heartbeat 2.6s ease-in-out infinite}
+@keyframes heartbeat{0%,100%{transform:translate(-50%,-50%) scale(1)}12%{transform:translate(-50%,-50%) scale(1.09)}24%{transform:translate(-50%,-50%) scale(1)}36%{transform:translate(-50%,-50%) scale(1.05)}48%{transform:translate(-50%,-50%) scale(1)}}
+.gate-orb{position:absolute;z-index:2;display:grid;place-items:center;width:34px;height:34px;border-radius:12px;border:1px solid var(--border-2);background:var(--surface-3);box-shadow:0 10px 22px -10px rgba(0,0,0,.6)}
+.gate-orb svg{width:17px;height:17px}
+.gate-orb.o1{left:16%;top:0;animation:orbfloat 3.6s ease-in-out infinite}
+.gate-orb.o1 svg{color:#8db0ff}
+.gate-orb.o2{right:15%;top:8%;animation:orbfloat 4.3s ease-in-out .7s infinite}
+.gate-orb.o2 svg{color:#f5c04e}
+.gate-orb.o3{right:22%;bottom:-6%;animation:orbfloat 4.9s ease-in-out 1.3s infinite}
+.gate-orb.o3 svg{color:#ff8a5c}
+@keyframes orbfloat{0%,100%{transform:translateY(-4px)}50%{transform:translateY(5px)}}
+.ecg{display:block;width:72%;height:30px;margin:0 auto 14px;opacity:.85}
+.ecg .ecg-base{stroke-opacity:.22}.ecg .ecg-pulse{stroke-dasharray:336;stroke-dashoffset:336;animation:ecgdraw 3.4s ease-in-out infinite}
+@keyframes ecgdraw{0%{stroke-dashoffset:336;opacity:0}10%{opacity:1}55%{stroke-dashoffset:0;opacity:1}78%{stroke-dashoffset:0;opacity:0}100%{stroke-dashoffset:0;opacity:0}}
+@media (prefers-reduced-motion:reduce){.gate-fx i,.gate-ring,.gate-orb,.ecg path{animation:none!important}.ecg .ecg-pulse{stroke-dashoffset:0;opacity:.45}}

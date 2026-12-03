@@ -149,11 +149,19 @@ export default function AuthGate({ meta, onDone }: { meta: Meta; onDone: () => v
   if (step === 'year') {
     body = (
       <div className="auth-panel gate-page">
-        <div className="auth-logo"><Brand /></div>
-        <div className="auth-brand-sub" style={{ textAlign: 'center', margin: '-8px 0 16px' }}>Onboarding</div>
-        <h2 className="auth-title">Which academic year are you in? 🎓</h2>
-        <p className="auth-description"><span className="ar">اختار سنتك الدراسية.</span></p>
-        <div className="yeargrid">{YEARS.map((y) => <button key={y.k} onClick={() => pickYear(y.k)}>{y.en}<small className="ar">{y.ar}</small></button>)}</div>
+        <div className="gate-hero">
+          <span className="gate-ring" aria-hidden="true" />
+          <span className="gate-orb o1" aria-hidden="true">{ic('book')}</span>
+          <span className="gate-orb o2" aria-hidden="true">{ic('trophy')}</span>
+          <span className="gate-orb o3" aria-hidden="true">{ic('flame')}</span>
+          <div className="auth-logo"><Brand /></div>
+        </div>
+        <div className="gate-head">
+          <h2 className="auth-title">Which academic year are you in? 🎓</h2>
+          <p className="auth-description"><span className="ar">اختار سنتك الدراسية.</span></p>
+        </div>
+        <svg className="ecg" viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ecgg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3d7bff" /><stop offset="1" stopColor="#2dd4bf" /></linearGradient></defs><path className="ecg-base" d="M0 20 H118 l6-12 8 22 7-16 5 6 H300" fill="none" stroke="url(#ecgg)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /><path className="ecg-pulse" d="M0 20 H118 l6-12 8 22 7-16 5 6 H300" fill="none" stroke="url(#ecgg)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <div className="yeargrid">{YEARS.map((y, i) => <button key={y.k} onClick={() => pickYear(y.k)}><span className="ybadge">{i + 1}</span>{y.en}<small className="ar">{y.ar}</small></button>)}</div>
       </div>
     );
   } else if (step === 'choose') {
@@ -190,11 +198,18 @@ export default function AuthGate({ meta, onDone }: { meta: Meta; onDone: () => v
   } else {
     body = (
       <div className="auth-panel gate-page">
-        <div className="auth-logo"><Brand /></div>
+        <div className="gate-hero">
+          <span className="gate-ring" aria-hidden="true" />
+          <span className="gate-orb o1" aria-hidden="true">{ic('book')}</span>
+          <span className="gate-orb o2" aria-hidden="true">{ic('trophy')}</span>
+          <span className="gate-orb o3" aria-hidden="true">{ic('flame')}</span>
+          <div className="auth-logo"><Brand /></div>
+        </div>
         <div className="gate-head">
-          <h2 className="auth-title">{tr('Welcome back', 'أهلاً بيك تاني')}</h2>
+          <h2 className="auth-title">{tr('Welcome to Rafiq', 'أهلاً بيك في رفيق')}</h2>
           <p className="auth-description">{tr('Sign in to keep your progress and points synced on every device.', 'سجّل دخولك عشان تقدمك ونقاطك يفضلوا معاك على كل أجهزتك.')}</p>
         </div>
+        <svg className="ecg" viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ecgg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3d7bff" /><stop offset="1" stopColor="#2dd4bf" /></linearGradient></defs><path className="ecg-base" d="M0 20 H118 l6-12 8 22 7-16 5 6 H300" fill="none" stroke="url(#ecgg)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /><path className="ecg-pulse" d="M0 20 H118 l6-12 8 22 7-16 5 6 H300" fill="none" stroke="url(#ecgg)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
         <button className="gbtn" type="button" disabled={busy} onClick={googleLogin}>
           <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z" /><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.6l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.9-6.1z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.8 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.5 42.6 14.6 48 24 48z" /></svg>
           <span>{tr('Continue with Google', 'الدخول بجوجل')}</span>
@@ -208,9 +223,14 @@ export default function AuthGate({ meta, onDone }: { meta: Meta; onDone: () => v
             <button className="btn auth-submit" type="button" disabled={busy} onClick={enterAccount}>{tr('Continue', 'متابعة')}</button>
           </div>
         )}
+        <div className="gate-feats">
+          <span>{ic('book')}{tr('Question bank', 'بنك أسئلة')}</span>
+          <span>{ic('trophy')}{tr('Points & leaderboard', 'نقاط ومتصدرين')}</span>
+          <span>{ic('refresh')}{tr('Syncs across devices', 'تزامن بين أجهزتك')}</span>
+        </div>
         <div className="auth-footer">{ic('shield-check')}<span>{tr('Your progress syncs automatically across devices', 'تقدمك بيتزامن تلقائياً على كل أجهزتك')}</span></div>
       </div>
     );
   }
-  return <div id="modal" className="gate"><div className="gate-box fade">{body}</div></div>;
+  return <div id="modal" className="gate"><div className="gate-fx" aria-hidden="true"><i /><i /><i /><i /><i /></div><div className="gate-box fade">{body}</div></div>;
 }
