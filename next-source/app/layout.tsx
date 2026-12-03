@@ -9,7 +9,6 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   description: SITE_DESC,
   keywords: ['تمريض', 'أسئلة تمريض', 'بنك أسئلة تمريض', 'اختبارات تمريض', 'مراجعة تمريض', 'nursing questions', 'rafiq nursing', 'رفيق'],
-  alternates: { canonical: '/' },
   robots: { index: true, follow: true },
   openGraph: {
       description: SITE_DESC,

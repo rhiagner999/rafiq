@@ -41,7 +41,9 @@ function patchHead(html, r) {
   if (/<title>[^<]*<\/title>/.test(h)) h = h.replace(/<title>[^<]*<\/title>/, titleTag);
   else h = h.replace('</head>', titleTag + '</head>');
   h = h.replace(/<meta name="description" content="[^"]*"\/>/, '<meta name="description" content="' + esc(r.d) + '"/>');
-  h = h.replace(/<link rel="canonical" href="[^"]*"\/>/, '<link rel="canonical" href="' + url + '"/>');
+  const canonTag = '<link rel="canonical" href="' + url + '"/>';
+  if (/<link rel="canonical" href="[^"]*"\/>/.test(h)) h = h.replace(/<link rel="canonical" href="[^"]*"\/>/, canonTag);
+  else h = h.replace('</head>', canonTag + '</head>');
   h = h.replace(/<meta property="og:title" content="[^"]*"\/>/, '<meta property="og:title" content="' + esc(r.t) + '"/>');
   h = h.replace(/<meta property="og:description" content="[^"]*"\/>/, '<meta property="og:description" content="' + esc(r.d) + '"/>');
   h = h.replace(/<meta property="og:url" content="[^"]*"\/>/, '<meta property="og:url" content="' + url + '"/>');
