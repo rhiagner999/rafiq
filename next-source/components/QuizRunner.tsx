@@ -135,12 +135,13 @@ export default function QuizRunner({ meta, pool, all, mode, n, onFinish, onExit 
   }
   useEffect(() => () => stopMic(), []);
 
-  function evalQ(q: Q, c: any) {
+  function evalQ(q: Q, c: any, ans?: string) {
     if (q.t === 'm') return { ratio: c.sel === q.c ? 1 : 0, yours: q.o![c.sel] };
     if (q.t === 't') return { ratio: c.sel === q.v ? 1 : 0, yours: c.sel ? 'True' : 'False' };
     if (q.t === 'x') { let ok = 0; (q as any).rows.forEach((r: any, i: number) => { if (c.xs[i] === r.c) ok++; }); return { ratio: ok / (q as any).rows.length, yours: '' }; }
-    const g2 = grade(taVal, q.kw as any);
-    return { ratio: g2.ratio, g: g2, yours: taVal };
+    const inp = ans !== undefined ? ans : taVal;
+    const g2 = grade(inp, q.kw as any);
+    return { ratio: g2.ratio, g: g2, yours: inp };
   }
 
   function finalizeQ(q: Q, r: any, ok: boolean, earned: number, shown: boolean) {
@@ -164,13 +165,14 @@ export default function QuizRunner({ meta, pool, all, mode, n, onFinish, onExit 
     g.pendingToast = () => maybeToast(meta, lvlOf(S.pts) > before);
   }
 
-  function check() {
+  function check(valOverride?: any) {
     stopMic();
     const g = G.current!; const c = g.cur; const q = c.q;
     if (c.done) return;
     const exam = g.mode === 'exam';
-    if ((q.t === 'd' || q.t === 'c' || q.t === 's') && taVal.trim().length < 3) return;
-    const r = evalQ(q, c);
+    const ans = typeof valOverride === 'string' ? valOverride : taVal;
+    if ((q.t === 'd' || q.t === 'c' || q.t === 's') && ans.trim().length < 3) return;
+    const r = evalQ(q, c, ans);
     const ok = r.ratio >= 0.6;
     const base = meta.TYPES[q.t].pts;
     let earned: number;
@@ -341,7 +343,7 @@ export default function QuizRunner({ meta, pool, all, mode, n, onFinish, onExit 
     const g2 = G.current!; const c2 = g2.cur;
     if (c2.done) return;
     setTaVal(val);
-    setTimeout(() => check(), 30);
+    setTimeout(() => check(val), 30);
   }
   const grpChip = (x: any, k: number) => {
     if (c.done || (wbGrp!.used || {})[k]) return;
