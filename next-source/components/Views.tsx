@@ -1546,24 +1546,23 @@ function podAudio(): HTMLAudioElement {
 function podChrome() {
   if (document.getElementById('podov')) return;
   const ov = document.createElement('div'); ov.id = 'podov'; ov.className = 'podov'; ov.style.display = 'none';
-  ov.innerHTML = '<div class="podov-in">' +
-    '<button id="podx" class="podx" aria-label="close">' + icH('x') + '</button>' +
-    '<div class="podcover"><span class="podcover-ic" id="podic"></span><i class="podpulse"></i></div>' +
-    '<b class="podt" id="podt"></b><span class="pods" id="pods"></span>' +
-    '<input type="range" id="podseek" min="0" max="1000" value="0">' +
-    '<div class="podtimes"><span id="podcur">0:00</span><span id="poddur">0:00</span></div>' +
+  ov.innerHTML = '<div class="podbg" id="podbg"></div><div class="podov-in">' +
+    '<div class="podtop"><button id="podx" class="podx" aria-label="close"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><span class="podtl">' + tr('Now playing', 'بيشتغل دلوقتي') + '</span><i class="podtsp"></i></div>' +
+    '<div class="podart" id="podart"><span class="podcover-ic" id="podic"></span><i class="podpulse"></i></div>' +
+    '<div class="podmeta"><b class="podt" id="podt"></b><span class="pods" id="pods"></span></div>' +
+    '<div class="podseekw"><input type="range" id="podseek" min="0" max="1000" value="0">' +
+    '<div class="podtimes"><span id="podcur">0:00</span><span id="poddur">0:00</span></div></div>' +
     '<div class="podctl">' +
-    '<button id="podprev" class="podc" aria-label="previous">' + icH('arrR') + '</button>' +
-    '<button id="podf15" class="podc pod15">15+</button>' +
-    '<button id="podtoggle" class="podbig">' + POD_PLAY + '</button>' +
-    '<button id="podb15" class="podc pod15">15−</button>' +
-    '<button id="podnext" class="podc" aria-label="next">' + icH('arrL') + '</button>' +
-    '</div>' +
     '<button id="podspeed" class="podspd">1x</button>' +
-    '</div>';
+    '<button id="podb15" class="podc pod15" aria-label="back 15">15−</button>' +
+    '<button id="podprev" class="podc" aria-label="previous">' + icH(L() === 'ar' ? 'arrR' : 'arrL') + '</button>' +
+    '<button id="podtoggle" class="podbig">' + POD_PLAY + '</button>' +
+    '<button id="podnext" class="podc" aria-label="next">' + icH(L() === 'ar' ? 'arrL' : 'arrR') + '</button>' +
+    '<button id="podf15" class="podc pod15" aria-label="forward 15">15+</button>' +
+    '</div></div>';
   document.body.appendChild(ov);
   const mini = document.createElement('div'); mini.id = 'podmini'; mini.className = 'podmini'; mini.style.display = 'none';
-  mini.innerHTML = '<i class="podmini-p" id="podmini-p"></i><span class="podmini-t" id="podmini-t"></span><button class="podmini-b" id="podmini-play"></button><button class="podmini-x" id="podmini-x">' + icH('x', 'sm') + '</button>';
+  mini.innerHTML = '<i class="podmini-p" id="podmini-p"></i><i class="podmini-art" id="podmini-art"></i><span class="podmini-t" id="podmini-t"></span><button class="podmini-b" id="podmini-play"></button><button class="podmini-x" id="podmini-x">' + icH('x', 'sm') + '</button>';
   document.body.appendChild(mini);
   const $ = (id: string) => document.getElementById(id)!;
   $('podx').onclick = () => { ov.style.display = 'none'; podSync(); };
@@ -1621,10 +1620,16 @@ function podPlayEp(id: string) {
   if ($('podmini-t')) $('podmini-t')!.textContent = ch ? tr(ch.en, ch.ar) : ep.id;
   if ($('pods')) $('pods')!.textContent = SUBJECTS()[ep.sub] ? tr(SUBJECTS()[ep.sub].en, SUBJECTS()[ep.sub].ar) : ep.sub;
   if ($('podic')) $('podic')!.innerHTML = (SUBJECTS()[ep.sub] && SUBJECTS()[ep.sub].ic) || '🎧';
+  const cf = COVFILE[ep.sub]; const cu = cf ? 'url(/assets/covers/' + cf + '.webp)' : '';
+  const art = $('podart'); if (art) { art.style.backgroundImage = cu; art.classList.toggle('nocv', !cf); }
+  const pbg = $('podbg'); if (pbg) pbg.style.backgroundImage = cu;
+  const ma = $('podmini-art'); if (ma) ma.style.backgroundImage = cu;
   const ov = document.getElementById('podov'); if (ov) ov.style.display = 'flex';
   podSync();
 }
 ACT.podplay = (el) => { podPlayEp(el.dataset.id!); };
+let PODSEL = '';
+ACT.podsub = (el, ctx, bump) => { PODSEL = el.dataset.sub!; bump(); };
 function PodcastView({ ctx }: { ctx: any }) {
   if (!METAR) METAR = ctx.meta;
   const sess = useSession(ctx);
@@ -1636,19 +1641,25 @@ function PodcastView({ ctx }: { ctx: any }) {
   const saved = podSaved();
   const subs = subjectsForL();
   const bySub: Record<string, any[]> = {};
-  podEps().forEach((e) => { if (subs.includes(e.sub)) (bySub[e.sub] = bySub[e.sub] || []).push(e); });
+  podEps().forEach((e) => { if (subs.includes(e.sub) && CHAPTERS()[e.ch]) (bySub[e.sub] = bySub[e.sub] || []).push(e); });
   const keys = Object.keys(bySub);
-  const body = keys.length ? keys.map((sk) => {
-    const sm = SUBJECTS()[sk];
-    const rows = bySub[sk].map((e) => {
-      const ch = CHAPTERS()[e.ch]; if (!ch) return '';
+  const eff = keys.includes(PODSEL) ? PODSEL : keys[0];
+  const cards = keys.map((k, i) => {
+    const sm: any = SUBJECTS()[k], n = bySub[k].length;
+    return '<button class="cov' + (k === eff ? ' sel' : '') + '" data-act="podsub" data-sub="' + k + '" style="--cg:linear-gradient(160deg,' + COVG[subs.indexOf(k) % COVG.length] + ')' + (COVFILE[k] ? ';--ci:url(/assets/covers/' + COVFILE[k] + '.webp)' : '') + '"' + (COVFILE[k] ? '' : ' data-nocov="1"') + '>' + (COVFILE[k] ? '' : '<span class="cov-ic">' + sm.ic + '</span><b class="cov-t">' + esc(tr(sm.en, sm.ar)) + '</b>') + '<em class="cov-n">' + n + ' ' + tr('episodes', 'حلقة') + '</em></button>';
+  }).join('');
+  let body = '<div class="empty">' + tr('No episodes yet for your year. Coming soon.', 'لسه مفيش حلقات لسنتك. قريب.') + '</div>';
+  if (keys.length) {
+    const sm: any = SUBJECTS()[eff];
+    const rows = bySub[eff].map((e) => {
+      const ch = CHAPTERS()[e.ch];
       const sv = saved[e.id] || {};
       const pct = sv.dur ? Math.min(100, Math.round((100 * (sv.pos || 0)) / sv.dur)) : 0;
       const st = sv.done ? '<span class="tag g">✓ ' + tr('Listened', 'اتسمع') + '</span>' : (sv.pos ? '<span class="tag w">' + tr('Resume', 'كمّل') + ' · ' + podFmt(sv.pos) + '</span>' : '');
-      return '<button class="podrow" data-act="podplay" data-id="' + e.id + '"><span class="podic2">' + icH('play', 'sm') + '</span><span class="podrn"><b>' + esc(tr(ch.en, ch.ar)) + '</b></span>' + st + (sv.dur ? '<span class="podrt">' + podFmt(sv.dur) + '</span>' : '') + (pct ? '<i class="podrp" style="width:' + pct + '%"></i>' : '') + '</button>';
+      return '<button class="podrow" data-act="podplay" data-id="' + e.id + '"><span class="podic2">' + icH('play', 'sm') + '</span><span class="podrn"><b>' + esc(tr(ch.en, ch.ar)) + '</b></span>' + st + (e.dur ? '<span class="podrt">' + podFmt(e.dur) + '</span>' : '') + (pct ? '<i class="podrp" style="width:' + pct + '%"></i>' : '') + '</button>';
     }).join('');
-    return '<div class="card podch"><h3>' + sm.ic + ' ' + esc(tr(sm.en, sm.ar)) + '</h3>' + rows + '</div>';
-  }).join('') : '<div class="empty">' + tr('No episodes yet for your year. Coming soon.', 'لسه مفيش حلقات لسنتك. قريب.') + '</div>';
+    body = '<div class="covs">' + cards + '</div><div class="covdots">' + keys.map((k) => '<i class="' + (k === eff ? 'on' : '') + '"></i>').join('') + '</div><div class="card podch"><h3>' + sm.ic + ' ' + esc(tr(sm.en, sm.ar)) + '</h3>' + rows + '</div>';
+  }
   const html = '<div class="fade"><h1>' + tr('Podcast', 'بودكاست') + '</h1><div class="sub">' + tr('Every chapter explained in a two-voice conversation, straight from the book', 'كل شابتر متشرح في حوار بصوتين، من الكتاب على طول') + '</div>' + body + '</div>';
   return <HtmlShell ctx={ctx} html={html} bump={bump} />;
 }
