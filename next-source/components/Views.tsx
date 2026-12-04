@@ -1504,6 +1504,138 @@ function ArenaView({ ctx, arg }: { ctx: any; arg?: string }) {
   return <C ctx={ctx} arg={arg} startSession={startSession} />;
 }
 
+/* ================= podcast ================= */
+let PODMAN: any = null;
+const POD: any = { ep: null, speed: 1 };
+let PODA: HTMLAudioElement | null = null;
+const PODPOSK = 'rfq_pod_pos';
+const podSaved = (): any => { try { return JSON.parse(localStorage.getItem(PODPOSK) || '{}'); } catch (e) { return {}; } };
+function podSavePos() { try { const o = podSaved(); if (POD.ep && PODA && PODA.currentTime > 1) o[POD.ep.id] = { pos: Math.floor(PODA.currentTime), dur: Math.floor(PODA.duration || 0), done: !!PODA.duration && PODA.currentTime > PODA.duration * 0.92 }; localStorage.setItem(PODPOSK, JSON.stringify(o)); } catch (e) {} }
+const podFmt = (s: number) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const podEps = (): any[] => (PODMAN && PODMAN.episodes) || [];
+const POD_PAUSE = '<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.5"/></svg>';
+const POD_PLAY = '<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.54.84l10-6.5a1 1 0 0 0 0-1.68l-10-6.5A1 1 0 0 0 8 5.5z"/></svg>';
+function podAudio(): HTMLAudioElement {
+  if (!PODA) {
+    PODA = new Audio(); PODA.preload = 'auto';
+    PODA.addEventListener('timeupdate', () => { podSync(); });
+    PODA.addEventListener('loadedmetadata', () => { podSync(); });
+    PODA.addEventListener('play', () => { podSync(); });
+    PODA.addEventListener('pause', () => { podSavePos(); podSync(); });
+    PODA.addEventListener('ended', () => { podSavePos(); podSync(); });
+  }
+  return PODA;
+}
+function podChrome() {
+  if (document.getElementById('podov')) return;
+  const ov = document.createElement('div'); ov.id = 'podov'; ov.className = 'podov'; ov.style.display = 'none';
+  ov.innerHTML = '<div class="podov-in">' +
+    '<button id="podx" class="podx" aria-label="close">' + icH('x') + '</button>' +
+    '<div class="podcover"><span class="podcover-ic" id="podic"></span><i class="podpulse"></i></div>' +
+    '<b class="podt" id="podt"></b><span class="pods" id="pods"></span>' +
+    '<input type="range" id="podseek" min="0" max="1000" value="0">' +
+    '<div class="podtimes"><span id="podcur">0:00</span><span id="poddur">0:00</span></div>' +
+    '<div class="podctl">' +
+    '<button id="podprev" class="podc" aria-label="previous">' + icH('arrR') + '</button>' +
+    '<button id="podf15" class="podc pod15">15+</button>' +
+    '<button id="podtoggle" class="podbig">' + POD_PLAY + '</button>' +
+    '<button id="podb15" class="podc pod15">15−</button>' +
+    '<button id="podnext" class="podc" aria-label="next">' + icH('arrL') + '</button>' +
+    '</div>' +
+    '<button id="podspeed" class="podspd">1x</button>' +
+    '</div>';
+  document.body.appendChild(ov);
+  const mini = document.createElement('div'); mini.id = 'podmini'; mini.className = 'podmini'; mini.style.display = 'none';
+  mini.innerHTML = '<i class="podmini-p" id="podmini-p"></i><span class="podmini-t" id="podmini-t"></span><button class="podmini-b" id="podmini-play"></button><button class="podmini-x" id="podmini-x">' + icH('x', 'sm') + '</button>';
+  document.body.appendChild(mini);
+  const $ = (id: string) => document.getElementById(id)!;
+  $('podx').onclick = () => { ov.style.display = 'none'; podSync(); };
+  $('podtoggle').onclick = () => podToggle();
+  $('podf15').onclick = () => podSkip(15);
+  $('podb15').onclick = () => podSkip(-15);
+  $('podspeed').onclick = () => { POD.speed = POD.speed >= 2 ? 0.75 : POD.speed + 0.25; podAudio().playbackRate = POD.speed; podSync(); };
+  $('podprev').onclick = () => podStep(-1);
+  $('podnext').onclick = () => podStep(1);
+  $('podseek').addEventListener('input', (e: any) => { const a = podAudio(); if (a.duration) a.currentTime = (+e.target.value / 1000) * a.duration; });
+  $('podmini-play').onclick = (e) => { e.stopPropagation(); podToggle(); };
+  $('podmini-x').onclick = (e) => { e.stopPropagation(); podQuit(); };
+  $('podmini-t').onclick = () => { if (POD.ep) { ov.style.display = 'flex'; podSync(); } };
+}
+function podToggle() { const a = podAudio(); if (!POD.ep) return; if (a.paused) a.play().catch(() => {}); else a.pause(); }
+function podSkip(d: number) { const a = podAudio(); if (!POD.ep) return; a.currentTime = Math.max(0, Math.min(a.duration || 0, a.currentTime + d)); }
+function podStep(dir: number) { const eps = podEps(); const i = eps.findIndex((e) => POD.ep && e.id === POD.ep.id); const n = eps[i + dir]; if (n) podPlayEp(n.id); }
+function podQuit() { const a = podAudio(); podSavePos(); a.pause(); POD.ep = null; a.removeAttribute('src'); const m = document.getElementById('podmini'); if (m) m.style.display = 'none'; const o = document.getElementById('podov'); if (o) o.style.display = 'none'; }
+function podSync() {
+  const a = podAudio(); if (!POD.ep) return;
+  const $ = (id: string) => document.getElementById(id);
+  const playing = !a.paused && !a.ended;
+  const dur = a.duration || 0, cur = a.currentTime || 0;
+  if ($('podtoggle')) $('podtoggle')!.innerHTML = playing ? POD_PAUSE : POD_PLAY;
+  if ($('podcur')) $('podcur')!.textContent = podFmt(cur);
+  if ($('poddur')) $('poddur')!.textContent = dur ? podFmt(dur) : '—';
+  const sk = $('podseek') as HTMLInputElement | null; if (sk && dur) sk.value = String(Math.round((cur / dur) * 1000));
+  const ov = document.getElementById('podov'); if (ov) ov.classList.toggle('playing', playing);
+  const mini = document.getElementById('podmini');
+  if (mini) {
+    const ovShown = ov && ov.style.display !== 'none';
+    mini.style.display = ovShown ? 'none' : 'flex';
+    const mp = $('podmini-p'); if (mp && dur) mp.style.width = Math.round((cur / dur) * 100) + '%';
+    const mb = $('podmini-play'); if (mb) mb.innerHTML = playing ? POD_PAUSE : POD_PLAY;
+  }
+  const sp = $('podspeed'); if (sp) sp.textContent = (POD.speed + 'x').replace('1x', '1x');
+}
+function podPlayEp(id: string) {
+  const ep = podEps().find((e) => e.id === id); if (!ep) return;
+  podChrome();
+  const a = podAudio();
+  const ch = CHAPTERS()[ep.ch];
+  if (!POD.ep || POD.ep.id !== id) {
+    podSavePos();
+    POD.ep = ep;
+    a.src = ep.src;
+    const sv = podSaved()[id];
+    if (sv && sv.pos && !sv.done) { const onM = () => { try { a.currentTime = Math.min(sv.pos, a.duration || sv.pos); } catch (e) {} a.removeEventListener('loadedmetadata', onM); }; a.addEventListener('loadedmetadata', onM); }
+  }
+  a.playbackRate = POD.speed;
+  a.play().catch(() => {});
+  try { const subj = SUBJECTS()[ep.sub]; (navigator as any).mediaSession && ((navigator as any).mediaSession.metadata = new (window as any).MediaMetadata({ title: ch ? tr(ch.en, ch.ar) : ep.id, artist: tr('Rafiq Podcast', 'بودكاست رفيق'), album: subj ? tr(subj.en, subj.ar) : '' })); } catch (e) {}
+  const $ = (i: string) => document.getElementById(i);
+  if ($('podt')) $('podt')!.textContent = ch ? tr(ch.en, ch.ar) : ep.id;
+  if ($('podmini-t')) $('podmini-t')!.textContent = ch ? tr(ch.en, ch.ar) : ep.id;
+  if ($('pods')) $('pods')!.textContent = SUBJECTS()[ep.sub] ? tr(SUBJECTS()[ep.sub].en, SUBJECTS()[ep.sub].ar) : ep.sub;
+  if ($('podic')) $('podic')!.innerHTML = (SUBJECTS()[ep.sub] && SUBJECTS()[ep.sub].ic) || '🎧';
+  const ov = document.getElementById('podov'); if (ov) ov.style.display = 'flex';
+  podSync();
+}
+ACT.podplay = (el) => { podPlayEp(el.dataset.id!); };
+function PodcastView({ ctx }: { ctx: any }) {
+  if (!METAR) METAR = ctx.meta;
+  const sess = useSession(ctx);
+  const [man, setMan] = useState<any>(null);
+  useEffect(() => { fetch('/data/podcast/index.json').then((r) => (r.ok ? r.json() : { episodes: [] })).then((j) => { PODMAN = j && j.episodes ? j : { episodes: [] }; setMan(PODMAN); }).catch(() => { PODMAN = { episodes: [] }; setMan(PODMAN); }); }, []);
+  const [, bump] = useBump();
+  if (sess) return sess;
+  if (!man) return <Skel />;
+  const saved = podSaved();
+  const subs = subjectsForL();
+  const bySub: Record<string, any[]> = {};
+  podEps().forEach((e) => { if (subs.includes(e.sub)) (bySub[e.sub] = bySub[e.sub] || []).push(e); });
+  const keys = Object.keys(bySub);
+  const body = keys.length ? keys.map((sk) => {
+    const sm = SUBJECTS()[sk];
+    const rows = bySub[sk].map((e) => {
+      const ch = CHAPTERS()[e.ch]; if (!ch) return '';
+      const sv = saved[e.id] || {};
+      const pct = sv.dur ? Math.min(100, Math.round((100 * (sv.pos || 0)) / sv.dur)) : 0;
+      const st = sv.done ? '<span class="tag g">✓ ' + tr('Listened', 'اتسمع') + '</span>' : (sv.pos ? '<span class="tag w">' + tr('Resume', 'كمّل') + ' · ' + podFmt(sv.pos) + '</span>' : '');
+      return '<button class="podrow" data-act="podplay" data-id="' + e.id + '"><span class="podic2">' + icH('play', 'sm') + '</span><span class="podrn"><b>' + esc(tr(ch.en, ch.ar)) + '</b></span>' + st + (sv.dur ? '<span class="podrt">' + podFmt(sv.dur) + '</span>' : '') + (pct ? '<i class="podrp" style="width:' + pct + '%"></i>' : '') + '</button>';
+    }).join('');
+    return '<div class="card podch"><h3>' + sm.ic + ' ' + esc(tr(sm.en, sm.ar)) + '</h3>' + rows + '</div>';
+  }).join('') : '<div class="empty">' + tr('No episodes yet for your year. Coming soon.', 'لسه مفيش حلقات لسنتك. قريب.') + '</div>';
+  const html = '<div class="fade"><h1>' + tr('Podcast', 'بودكاست') + '</h1><div class="sub">' + tr('Every chapter explained in a two-voice conversation, straight from the book', 'كل شابتر متشرح في حوار بصوتين، من الكتاب على طول') + '</div>' + body + '</div>';
+  return <HtmlShell ctx={ctx} html={html} bump={bump} />;
+}
+
 /* ================= export map ================= */
 function PlanView({ ctx }: { ctx: any }) {
   const sess = useSession(ctx);
@@ -1515,7 +1647,7 @@ function PlanView({ ctx }: { ctx: any }) {
 }
 
 const Views: Record<string, any> = {
-  dashboard: Dashboard, study: Study, subjects: Subjects, flash: Flash,
+  dashboard: Dashboard, study: Study, subjects: Subjects, flash: Flash, podcast: PodcastView,
   arena: ArenaView, board: Board, profile: Profile, pview: PView,
   plan: PlanView, settings: Settings, admin: Admin, results: Results, bebo: BeboView, contact: Contact,
   progress: ProgressTab, srs: Srs, stats: Stats, badges: Badges, saved: SavedView, daily: Daily,

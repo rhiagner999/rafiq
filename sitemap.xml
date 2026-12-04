@@ -67,6 +67,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://rafiq-nursing.com/podcast/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://rafiq-nursing.com/bebo/</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>

@@ -22,6 +22,7 @@ const NAV: [string, string, string, string][] = [
   ['study', 'Study & Practice', 'المذاكرة والتدريب', 'book'],
   ['subjects', 'Subjects', 'المواد والمواضيع', 'layers'],
   ['flash', 'Flashcards', 'البطاقات والجداول', 'cards'],
+  ['podcast', 'Podcast', 'بودكاست', 'voice'],
   ['arena', 'Friends Arena', 'ساحة الأصدقاء', 'users'],
   ['board', 'Global Leaderboard', 'المتصدرون', 'trophy'],
   ['progress', 'My Progress', 'تقدمي', 'chart'],
@@ -45,7 +46,7 @@ const TITLE_X: Record<string, [string, string]> = {
 export const VIEW_PATH: Record<string, string> = {
   dashboard: '', bebo: 'bebo', study: 'study', subjects: 'subjects', flash: 'flashcards',
   arena: 'arena', board: 'leaderboard', progress: 'progress', plan: 'plan', results: 'results',
-  saved: 'saved', profile: 'profile', admin: 'admin', settings: 'settings', daily: 'daily',
+  saved: 'saved', profile: 'profile', admin: 'admin', settings: 'settings', daily: 'daily', podcast: 'podcast',
   badges: 'badges', stats: 'stats', contact: 'message-admin', review: 'review', srs: 'progress',
 };
 const PATH_VIEW: Record<string, string> = {};
