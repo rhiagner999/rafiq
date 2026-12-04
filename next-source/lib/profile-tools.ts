@@ -2,7 +2,7 @@
 'use client';
 import { flushSync } from 'react-dom';
 import { S, save, toast, tr, esc, L, DB, emit } from './store';
-import { pushImages, pushProfile } from './profile';
+import { pushImages, pushProfile, makeCoverThumb } from './profile';
 import { getAuthInstance } from './fbauth';
 import { mwrap } from '../components/modalx';
 let env:any, installed=false;
@@ -185,13 +185,13 @@ ACT.pmediasave=async el=>{
   }
   try{await DB.put('/pimg/'+S.uid+'/'+key,val,{timeoutMs:180000});}catch(e){toast(tr('Could not save. Check your connection.','تعذر الحفظ. تأكد من النت.'),4000);return;}
   if(objUrl)try{URL.revokeObjectURL(objUrl);}catch(e){}
-  S[key]=val;if(k==='avatar'){AMC[S.uid]=val;DB.patch('/players/'+S.uid,{avm:true}).catch(()=>{});}save(true);hdr();modal('');
+  S[key]=val;if(k==='avatar'){AMC[S.uid]=val;DB.patch('/players/'+S.uid,{avm:true}).catch(()=>{});}else{try{await makeCoverThumb();}catch(e){}DB.patch('/players/'+S.uid,{cvt:S.cvt||null,cvm:true}).catch(()=>{});}save(true);hdr();modal('');
   pushProfile();if(cur.v==='profile')rr(VIEWS.profile);toast(tr('Saved','تم الحفظ'),1800);
 };
 ACT.pmediadel=async el=>{
   if(!isAdmin())return;const key=el.dataset.k+'M';
   try{await DB.put('/pimg/'+S.uid+'/'+key,null);}catch(e){toast(tr('Could not remove. Check your connection.','تعذر الحذف. تأكد من النت.'),4000);return;}
-  S[key]='';if(el.dataset.k==='avatar'){AMC[S.uid]='';DB.patch('/players/'+S.uid,{avm:null}).catch(()=>{});}save(true);modal('');hdr();if(cur.v==='profile')rr(VIEWS.profile);
+  S[key]='';if(el.dataset.k==='avatar'){AMC[S.uid]='';DB.patch('/players/'+S.uid,{avm:null}).catch(()=>{});}else{try{await makeCoverThumb();}catch(e){}DB.patch('/players/'+S.uid,{cvt:S.cvt||null,cvm:null}).catch(()=>{});}save(true);modal('');hdr();if(cur.v==='profile')rr(VIEWS.profile);
 };
 ACT.pimgsave=async el=>{
   if(!PENDING_IMG||PENDING_IMG.kind!==el.dataset.k)return;

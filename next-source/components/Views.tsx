@@ -168,6 +168,7 @@ function HtmlShell({ ctx, html, bind, bump }: { ctx: any; html: string; bind?: (
     if (shown.current !== null && shown.current !== want) morphHtml(root, want);
     shown.current = want;
     root.querySelectorAll('[data-avm]').forEach((el) => loadAvm(el.getAttribute('data-avm')!));
+    bindCvm(root);
     if (bind) bind(root);
     if (ALL.length) { injectExtras(ctx,bump,ctx.meta,ALL); }
   });
@@ -240,6 +241,28 @@ function lbRows(list: any[], meUid: string, key: string, ch?: boolean) {
   return list.map((p, i) => '<div class="lrow' + (p.uid === meUid ? ' me' : '') + (i === 0 ? ' top' : '') + '" data-act="pv" data-u="' + esc(p.uid) + '" title="' + esc(tr('View profile', 'عرض البروفايل')) + '"><span class="rank r' + (i < 3 ? i + 1 : '') + '">' + (i + 1) + '</span>' + avatarH(cleanName(p.name), '', p.on === undefined ? undefined : !!p.on, p.av, p.avm ? p.uid : null) + '<div class="n">' + esc(cleanName(p.name)) + (i === 0 ? icH('crown', 'crown') : '') + (p.uid === meUid ? ' <span class="tag">You</span>' : '') + '<small>Level ' + (p.lvl || lvlOf(p[key] || 0)) + '</small></div><div class="p">' + (p[key] || 0) + '<small>pts</small></div>' + (ch && mi > 0 && i === mi - 1 && p.on && (p.pts || 0) - (list[mi].pts || 0) <= CH_GAP ? '<button class="btn sm" data-act="chal" data-u="' + esc(p.uid) + '" data-n="' + esc(p.name) + '">⚔ Challenge</button>' : '') + '</div>').join('');
 }
 
+/* ---- profile background inside leaderboard rows (subtle, blended) ---- */
+const CVM: Record<string, string> = {};
+function cvOk(u: any) { return typeof u === 'string' && u.length < 9000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(u); }
+function cvVar(p: any) { return cvOk(p.cvt) ? ';--cv:url(' + p.cvt + ')' : ''; }
+function cvAttr(p: any) { return (cvOk(p.cvt) || p.cvm) ? ' class="hascv"' : ''; }
+function cvVid(p: any) { return p.cvm ? '<video class="cvv" data-cvm="' + esc(p.uid) + '" muted loop playsinline preload="none"></video>' : ''; }
+function cvStill() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator as any).connection?.saveData; } catch (e) { return false; } }
+function cvPlay(v: HTMLVideoElement, on: boolean) {
+  const uid = v.getAttribute('data-cvm')!;
+  if (!on) { try { v.pause(); } catch (e) {} return; }
+  if (cvStill()) { v.remove(); return; }
+  const go = () => { const src = CVM[uid]; if (!src) return; if (v.getAttribute('src') !== src) v.src = src; v.play().catch(() => {}); };
+  if (uid in CVM) { go(); return; }
+  CVM[uid] = '';
+  DB.get('/pimg/' + uid + '/coverM').then((x) => { CVM[uid] = (typeof x === 'string' && isVidU(x)) ? x : ''; document.querySelectorAll('video[data-cvm="' + uid + '"]').forEach((el: any) => { if (CVM[uid]) { el.src = CVM[uid]; el.play().catch(() => {}); } else el.remove(); }); }).catch(() => {});
+}
+let CVIO2: IntersectionObserver | null = null;
+function bindCvm(root: HTMLElement) {
+  const vs = root.querySelectorAll('video[data-cvm]'); if (!vs.length) return;
+  if (!CVIO2 && 'IntersectionObserver' in window) CVIO2 = new IntersectionObserver((es) => es.forEach((e) => cvPlay(e.target as HTMLVideoElement, e.isIntersecting && !document.hidden)), { threshold: 0.2 });
+  vs.forEach((v) => { if (CVIO2) CVIO2.observe(v); else cvPlay(v as HTMLVideoElement, true); });
+}
 function lbV(n: number, list: any[], meUid: string, wk: boolean) {
   const mx = Math.max(1, ...list.map((p) => p.pts || 0));
   const av = (p: any, sz?: string) => '<span class="lbav ' + (sz || '') + '">' + avatarH(p.name, '', p.on === undefined ? undefined : !!p.on, p.av, p.avm ? p.uid : null) + '</span>';
@@ -266,7 +289,7 @@ function lbV(n: number, list: any[], meUid: string, wk: boolean) {
     const rest = list.slice(3).map((p, k) => '<div class="lb3-row' + (p.uid === meUid ? ' me' : '') + '"' + go(p) + '><span class="rk">' + (k + 4) + '</span>' + av(p) + '<b>' + nm(p) + '</b><em>' + (p.pts || 0) + '</em></div>').join('');
     return '<div class="lbv lbv3">' + spot + '<div class="lb3-two">' + two + '</div><div class="lb3-rest">' + rest + '</div></div>';
   }
-  const rows = list.map((p, i) => '<div class="lb4-row' + (p.uid === meUid ? ' me' : '') + (i === 0 ? ' top' : '') + '"' + go(p) + '><span class="rk">' + (i < 3 ? medal[i] : i + 1) + '</span><div class="trk"><i style="width:' + Math.max(64, Math.round(((p.pts || 0) / mx) * 100)) + '%"><b>' + nm(p) + '</b><span class="end">' + av(p) + '</span></i></div><em>' + (p.pts || 0) + '</em></div>' + (!wk && mi > 0 && i === mi - 1 && p.on && (p.pts || 0) - (list[mi].pts || 0) <= CH_GAP ? '<div class="lb4-ch"><button class="btn sm" data-act="chal" data-u="' + esc(p.uid) + '" data-n="' + esc(p.name) + '">⚔ Challenge</button></div>' : '')).join('');
+  const rows = list.map((p, i) => '<div class="lb4-row' + (p.uid === meUid ? ' me' : '') + (i === 0 ? ' top' : '') + '"' + go(p) + '><span class="rk">' + (i < 3 ? medal[i] : i + 1) + '</span><div class="trk"><i' + cvAttr(p) + ' style="width:' + Math.max(64, Math.round(((p.pts || 0) / mx) * 100)) + '%' + cvVar(p) + '"><b>' + nm(p) + '</b><span class="end">' + av(p) + '</span>' + cvVid(p) + '</i></div><em>' + (p.pts || 0) + '</em></div>' + (!wk && mi > 0 && i === mi - 1 && p.on && (p.pts || 0) - (list[mi].pts || 0) <= CH_GAP ? '<div class="lb4-ch"><button class="btn sm" data-act="chal" data-u="' + esc(p.uid) + '" data-n="' + esc(p.name) + '">⚔ Challenge</button></div>' : '')).join('');
   return '<div class="lbv lbv4"><div class="lb4-head"><span>' + tr('The race', 'السباق') + '</span><span>' + (wk ? tr('This week', 'الأسبوع') : tr('All-time', 'كل الوقت')) + '</span></div>' + rows + '</div>';
 }
 async function loadBoardRaw(weekly: boolean) {

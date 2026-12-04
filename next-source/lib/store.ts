@@ -11,7 +11,7 @@ export const defState = (): any => ({
   theme: 'dark', cfg: null, name: '', uid: '', accountKey: '', glinked: false,
   gauth: false, rev: 0, resetAt: 0,
   lang: (typeof navigator !== 'undefined' && (navigator.language || 'ar').toLowerCase().startsWith('en') ? 'en' : 'ar'),
-  avatar: '', cover: '', pshare: true, sbc: false, year: '', yearAt: 0,
+  avatar: '', cover: '', cvt: '', pshare: true, sbc: false, year: '', yearAt: 0,
   db: DEFAULT_DB, days: {}, week: { k: '', p: 0 }, ar: true, duas: true,
   rooms: [], bell: 0, ch: 1, sub: 'ob', saved: {}, savedAutoRemove: false,
   errSnaps: [],
@@ -175,7 +175,7 @@ export function resetProgressForAccount() {
   S.dgoal = { enabled: true, target: 20, tz: '', today: '', ids: [], streak: 0, achieved: {}, lastCelebrated: '', remindInApp: false, remindTime: '', remindedDate: '', updatedAt: 0 };
 }
 
-const NOCLOUD = ['uid', 'accountKey', 'db', 'glinked', 'gauth', 'year', 'yearAt', 'name', 'rev', 'avatar', 'cover', 'avt'];
+const NOCLOUD = ['uid', 'accountKey', 'db', 'glinked', 'gauth', 'year', 'yearAt', 'name', 'rev', 'avatar', 'cover', 'avt', 'cvt'];
 let cloudReady = false, pushT: any = null;
 const badKey = (k: string) => /[.#$\[\]\/]/.test(k);
 function cleanObj(o: any): any { if (Array.isArray(o)) return o.map(cleanObj); if (o && typeof o === 'object') { const r: any = {}; for (const k of Object.keys(o)) { if (badKey(k)) continue; r[k] = cleanObj(o[k]); } return r; } return o; }
@@ -230,7 +230,7 @@ export async function syncNow() {
   try {
     const wk = weekKey(); if (!S.week || S.week.k !== wk) S.week = { k: wk, p: 0 };
     if (S.name && !identityReady) await syncIdentity();
-    await DB.patch('/players/' + S.uid, { name: S.name || 'Player', pts: S.pts, lvl: lvlOf(S.pts), ans: S.ans, cor: S.cor, wk: S.week.k, wp: S.week.p, av: S.avt || null, avm: (S as any).avatarM ? true : null, upd: { '.sv': 'timestamp' }, seen: { '.sv': 'timestamp' } });
+    await DB.patch('/players/' + S.uid, { name: S.name || 'Player', pts: S.pts, lvl: lvlOf(S.pts), ans: S.ans, cor: S.cor, wk: S.week.k, wp: S.week.p, av: S.avt || null, avm: (S as any).avatarM ? true : null, cvt: S.cvt || null, cvm: (S as any).coverM ? true : null, upd: { '.sv': 'timestamp' }, seen: { '.sv': 'timestamp' } });
     if (S.name) await DB.put('/nameIndex/' + nameKey(S.name), { uid: S.uid, name: S.name });
   } catch (e) {}
 }

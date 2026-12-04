@@ -79,9 +79,26 @@ export async function makeThumb() {
     S.avt = o.length <= 5500 ? o : '';
   } catch (e) { S.avt = ''; }
 }
+export async function makeCoverThumb() {
+  try {
+    let src: any = null, w = 0, h = 0;
+    if (S.cover) { src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = S.cover; }); w = src.naturalWidth; h = src.naturalHeight; }
+    else if (S.coverM && /^data:video|\.(mp4|webm)/i.test(S.coverM)) {
+      const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.src = S.coverM;
+      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; }); src = v; w = v.videoWidth; h = v.videoHeight;
+    }
+    if (!src || !w || !h) { S.cvt = ''; return; }
+    const W = 200, H = 62, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d')!; const r = Math.max(W / w, H / h);
+    x.drawImage(src, (W - w * r) / 2, (H - h * r) / 2, w * r, h * r);
+    let o = c.toDataURL('image/jpeg', 0.5);
+    if (o.length > 3500) o = c.toDataURL('image/jpeg', 0.3);
+    S.cvt = o.length <= 3500 ? o : '';
+  } catch (e) { S.cvt = ''; }
+}
 export async function pushImages() {
-  await makeThumb(); save(true);
-  if (S.accountKey && S.uid && DB.ok()) DB.patch('/players/' + S.uid, { av: S.avt || null }).catch(() => {});
+  await makeThumb(); await makeCoverThumb(); save(true);
+  if (S.accountKey && S.uid && DB.ok()) DB.patch('/players/' + S.uid, { av: S.avt || null, cvt: S.cvt || null }).catch(() => {});
   if (!S.accountKey || !S.uid || !DB.ok()) return;
   for (const k of ['avatar', 'cover']) { try { await DB.put('/pimg/' + S.uid + '/' + k, (S as any)[k] || null); } catch (e) {} }
 }
@@ -91,6 +108,7 @@ export async function loadMyImages() {
     if (o) {
       S.avatar = o.avatar || ''; S.cover = o.cover || ''; S.avatarM = o.avatarM || ''; S.coverM = o.coverM || '';
       if (S.avatar && !S.avt) { await makeThumb(); DB.patch('/players/' + S.uid, { av: S.avt || null }).catch(() => {}); }
+      if ((S.cover || S.coverM) && !S.cvt) { await makeCoverThumb(); if (S.cvt) DB.patch('/players/' + S.uid, { cvt: S.cvt, cvm: S.coverM ? true : null }).catch(() => {}); }
       save(true);
     }
   } catch (e) {}
