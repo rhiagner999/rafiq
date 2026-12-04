@@ -1628,3 +1628,7 @@ body.touring #modal{display:none!important}
  .pf4-body{margin:-96px auto 0;max-width:820px}
  .pf4-tiles{grid-template-columns:repeat(4,1fr)}
 }
+
+.pf4-chips .chip.pfp-load{padding:6px 11px;background:var(--surface);border-color:var(--border)}
+.pf4-spin{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid rgba(148,163,210,.3);border-top-color:#7aa2ff;animation:pf4spin .8s linear infinite}
+@keyframes pf4spin{to{transform:rotate(360deg)}}

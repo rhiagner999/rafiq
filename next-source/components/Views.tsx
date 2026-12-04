@@ -366,7 +366,7 @@ function profileView(P: any, I: any, opts: any) {
     (own && isAdminL() ? '<button class="pf-cam pf-cam-m" data-act="pmedia" data-k="avatar" title="' + esc(tr('Live photo (admins)', 'صورة متحركة (للمشرفين)')) + '">' + icH('film', 'sm') + '</button>' : '') +
     '</div></div>' +
     '<h1>' + esc(P.name || 'Player') + '</h1><div class="pf4-sub">' + esc(tr(yo.en, yo.ar)) + '</div>' +
-    '<div class="pf4-chips"><span class="chip on">' + tr('Level', 'المستوى') + ' ' + nfmt(P.lvl) + '</span>' + (opts.rank ? '<span class="chip' + (opts.rank.r === 1 ? ' gold' : '') + '">' + icH('trophy', 'sm') + ' ' + tr('Rank', 'المركز') + ' ' + nfmt(opts.rank.r) + ' ' + tr('of', 'من') + ' ' + nfmt(opts.rank.n) + '</span>' : '') + '<span class="chip ' + (opts.online ? 'okc' : '') + '">' + (opts.online ? tr('Online', 'متصل') : tr('Offline', 'غير متصل')) + '</span></div></div>' +
+    '<div class="pf4-chips"><span class="chip on">' + tr('Level', 'المستوى') + ' ' + nfmt(P.lvl) + '</span>' + (opts.rank ? '<span class="chip' + (opts.rank.r === 1 ? ' gold' : '') + '">' + icH('trophy', 'sm') + ' ' + tr('Rank', 'المركز') + ' ' + nfmt(opts.rank.r) + ' ' + tr('of', 'من') + ' ' + nfmt(opts.rank.n) + '</span>' : (opts.rankPending ? '<span class="chip pfp-load" title="' + esc(tr('Working out your rank…', 'بيتحسب مركزك…')) + '"><i class="pf4-spin"></i></span>' : '')) + '<span class="chip ' + (opts.online ? 'okc' : '') + '">' + (opts.online ? tr('Online', 'متصل') : tr('Offline', 'غير متصل')) + '</span></div></div>' +
     '<div class="pf4-glass"><div class="pf4-circles">' +
     pf4Circle(P.ans ? nfmt(acc) + '%' : '—', tr('Accuracy', 'الدقة'), acc, '#4b86ff') +
     pf4Circle(P.mast == null ? '—' : nfmt(P.mast) + '%', tr('Mastery', 'الإتقان'), P.mast || 0, '#38bdf8') +
@@ -813,7 +813,8 @@ function Profile({ ctx }: { ctx: any }) {
   const [, bump] = useBump();
   const [P, setP] = useState<any>(null);
   const [RK, setRK] = useState<any>(() => { try { return JSON.parse(localStorage.getItem('rhqb_rk_' + curYear() + '_' + S.uid) || 'null'); } catch (e) { return null; } });
-  useEffect(() => { let on = true; rankOf(S.uid).then((r) => { if (on && r) setRK(r); }).catch(() => {}); return () => { on = false; }; }, []);
+  const [RKD, setRKD] = useState<boolean>(!!RK);
+  useEffect(() => { let on = true; rankOf(S.uid).then((r) => { if (!on) return; if (r) setRK(r); setRKD(true); }).catch(() => { if (on) setRKD(true); }); return () => { on = false; }; }, []);
   useEffect(() => {
     if (!METAR) METAR = ctx.meta;
     initCfg(ctx.meta);
@@ -825,7 +826,7 @@ function Profile({ ctx }: { ctx: any }) {
   }, []);
   if (!P) return <Skel />;
   const I = { avatar: S.avatar, cover: S.cover, avatarM: S.avatarM, coverM: S.coverM };
-  const html = profileView(P, I, { own: true, online: ctx.isOnlineNow(), rank: RK });
+  const html = profileView(P, I, { own: true, online: ctx.isOnlineNow(), rank: RK, rankPending: !RKD });
   return <HtmlShell ctx={ctx} html={html} bump={bump} bind={(root) => {
     const n = root.querySelector('#pname') as HTMLInputElement | null;
     if (n) n.onchange = (e: any) => { const v = e.target.value.trim().slice(0, 20); if (v.length < 2) { e.target.value = S.name; return; } S.name = v; save(); pushProfile(); syncNow(); toast(tr('Saved', 'تم الحفظ'), 1800); };
