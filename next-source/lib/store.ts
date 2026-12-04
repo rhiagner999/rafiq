@@ -60,7 +60,10 @@ export const dkey = (d?: Date) => { d = d || new Date(); return d.getFullYear() 
 export function weekKey(d?: any) { d = new Date(d || Date.now()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const w1 = new Date(d.getFullYear(), 0, 4); return d.getFullYear() + '-W' + String(1 + Math.round(((d.getTime() - w1.getTime()) / 864e5 - 3 + (w1.getDay() + 6) % 7) / 7)).padStart(2, '0'); }
 export function fmt(sec: number) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
 export function hue(s: any) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; }
-export function ago(ts: number) { const s = (Date.now() - ts) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago'; return Math.floor(s / 86400) + ' d ago'; }
+export function ago(ts: number) { const s = (Date.now() - Number(ts)) / 1000; if (!isFinite(s) || s < 0) return ''; if (s < 60) return tr('just now', 'دلوقتي'); if (s < 3600) return nfmt(Math.floor(s / 60)) + ' ' + tr('min ago', 'دقيقة'); if (s < 86400) return nfmt(Math.floor(s / 3600)) + ' ' + tr('h ago', 'ساعة'); return nfmt(Math.floor(s / 86400)) + ' ' + tr('d ago', 'يوم'); }
+/* Leaderboard names can arrive with a broken character (a lone surrogate from an
+   emoji that got cut). Drop those instead of painting a black diamond. */
+export function cleanName(n: any) { return String(n == null ? '' : n).replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '').trim(); }
 export function qstat(id: string) { return S.q[id] || (S.q[id] = { n: 0, c: 0, w: 0, streak: 0, ok: null }); }
 export const mastered = (id: string) => S.q[id] && S.q[id].streak >= 2;
 export function L() { return S.lang === 'en' ? 'en' : 'ar'; }

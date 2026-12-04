@@ -55,10 +55,31 @@ function patchHead(html, r) {
   return h;
 }
 
+// The app renders on the client, so the HTML itself used to carry no words at all.
+// Give every route a real <noscript> fallback: the page's own heading, description and
+// links, so a crawler or a browser with JS off still sees what the page is about.
+const NAVLINKS = [
+  ['study', 'المذاكرة والتدريب'], ['subjects', 'المواد والمواضيع'], ['flashcards', 'البطاقات والجداول'],
+  ['arena', 'ساحة الأصدقاء'], ['leaderboard', 'المتصدرون'], ['daily', 'التحدي اليومي'],
+  ['bebo', 'بيبو'], ['plan', 'خطتي'], ['progress', 'تقدمي'],
+];
+function patchBody(html, r) {
+  const links = NAVLINKS.filter((l) => l[0] !== r.p)
+    .map((l) => '<a href="' + urlOf(l[0]) + '" style="color:#7aa2ff">' + l[1] + '</a>').join(' · ');
+  const block = '<noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;line-height:1.9;color:#e9eefb;background:#0b1020;min-height:100vh">'
+    + '<h1 style="font-size:26px;margin:0 0 12px">' + esc(r.t) + '</h1>'
+    + '<p style="margin:0 0 16px;color:#b9c6e6">' + esc(r.d) + '</p>'
+    + '<p style="margin:0 0 16px">' + links + '</p>'
+    + '<p style="color:#8f9dbd;font-size:14px">رفيق — بنك أسئلة التمريض بالعربي مجانًا. <a href="' + SITE + '/" style="color:#7aa2ff">rafiq-nursing.com</a></p>'
+    + '</div></noscript>';
+  if (html.indexOf('<noscript>') >= 0) return html;
+  return html.replace(/<body([^>]*)>/, '<body$1>' + block);
+}
+
 const base = fs.readFileSync(BASE, 'utf8');
 
 for (const r of ROUTES) {
-  const html = patchHead(base, r);
+  const html = patchBody(patchHead(base, r), r);
   if (!r.p) { fs.writeFileSync(BASE, html); continue; }
   const dir = path.join(OUT, r.p);
   fs.mkdirSync(dir, { recursive: true });
@@ -67,7 +88,7 @@ for (const r of ROUTES) {
 
 // 404 page: same shell, noindex, correct title
 const nf = { p: '404', t: 'الصفحة غير موجودة | رفيق', d: 'الصفحة اللي بتدور عليها مش موجودة على رفيق.', idx: false };
-const nfHtml = patchHead(base, nf);
+const nfHtml = patchBody(patchHead(base, nf), nf);
 fs.writeFileSync(path.join(OUT, '404.html'), nfHtml);
 fs.mkdirSync(path.join(OUT, '404'), { recursive: true });
 fs.writeFileSync(path.join(OUT, '404', 'index.html'), nfHtml);

@@ -1566,3 +1566,14 @@ input[type=search]:focus{border-color:var(--primary)}
 @media (prefers-reduced-motion:reduce){.tour-ovl,.tour-spot,.tour-card,.tour-opt.glow,.tour-win{animation:none!important}}
 
 body.touring #modal{display:none!important}
+
+/* ================= QA fixes — 4 Dec 2026 ================= */
+/* Friends Arena: the English pill above the title, in Arabic when the UI is Arabic */
+:root[lang="ar"] .ar-home>h1::before{content:"مباشر · نافس أصحابك"}
+/* Mobile: the fixed bottom bar must never cover the last row of a page */
+@media(max-width:860px){.content,main.main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}}
+/* Join-room card: keep the code field inside the card border */
+.ar-home .row{flex-wrap:wrap}
+.ar-home input.code{min-width:0;flex:1 1 120px;max-width:100%}
+/* Bebo composer: comfortable tap targets for the small icon buttons */
+#bebo-panel .bb-in button,#bebo-panel .bb-tools button{min-width:38px;min-height:38px}

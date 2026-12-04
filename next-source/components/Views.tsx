@@ -3,7 +3,7 @@
 // Views render the original HTML templates via dangerouslySetInnerHTML; a delegated
 // click handler maps data-act / data-go / data-rf-save exactly like the original ACT map.
 import React, { useEffect, useRef, useState } from 'react';
-import { S, save, toast, tr, esc, L, nfmt, lvlOf, dkey, weekKey, fmt, ago, mastered, DB, syncNow, pushNow, defState, replaceS, passwordDigest, accountKeyOf } from '@/lib/store';
+import { S, save, toast, tr, esc, L, nfmt, lvlOf, dkey, weekKey, fmt, ago, mastered, cleanName, DB, syncNow, pushNow, defState, replaceS, passwordDigest, accountKeyOf } from '@/lib/store';
 import { findQuestionById } from '@/lib/data';
 import type { Q, Meta } from '@/lib/data';
 import { loadAllQuestionsP } from '@/lib/datax';
@@ -50,16 +50,17 @@ function chPool() { const t = chTopics(); return ALL.filter((q) => t.includes(q.
 function chCount(n: string) { return ALL.filter((q) => CHAPTERS()[n].topics.includes(q.tp)).length; }
 function topicMastery(tp: string) { const l = ALL.filter((q) => q.tp === tp); return l.length ? Math.round((100 * l.filter((q) => mastered(q.id)).length) / l.length) : 0; }
 function topicAcc(tp: string): number | null { let c = 0, w = 0; ALL.forEach((q) => { if (q.tp === tp && S.q[q.id]) { c += S.q[q.id].c; w += S.q[q.id].w; } }); return c + w ? Math.round((100 * c) / (c + w)) : null; }
-function mistakes() { return chPool().filter((q) => S.q[q.id] && S.q[q.id].ok === false); }
+function mistakes() { return ALL.filter((q) => S.q[q.id] && S.q[q.id].ok === false); }
 function poolNow() { return ALL.filter((q) => cfg.topics.has(q.tp) && cfg.types.has(q.t)); }
-function chLabel(n: string) { const same = subChaptersL(CHAPTERS()[n].sub); const i = same.indexOf(String(n)) + 1; return CHAPTERS()[n].en.replace(/Chapter \d+/, 'Chapter ' + i) + ' — ' + CHAPTERS()[n].ar.replace(/الشابتر \d+/, 'الشابتر ' + i) + ' (' + chCount(n) + ')'; }
+function chLabel(n: string) { const same = subChaptersL(CHAPTERS()[n].sub); const i = same.indexOf(String(n)) + 1; const en = CHAPTERS()[n].en.replace(/Chapter \d+/, 'Chapter ' + i), ar = CHAPTERS()[n].ar.replace(/الشابتر \d+/, 'الشابتر ' + i); return (L() === 'ar' ? ar + ' — ' + en : en + ' — ' + ar) + ' (' + chCount(n) + ')'; }
+function chLabelAr(n: string) { const same = subChaptersL(CHAPTERS()[n].sub); const i = same.indexOf(String(n)) + 1; return CHAPTERS()[n].ar.replace(/الشابتر \d+/, 'الشابتر ' + i) + ' (' + chCount(n) + ')'; }
 function chSelect() {
   const y = curYear(), subs = subjectsForL(y);
   const yo = YEARS.find((x) => x.k === y) || YEARS[4];
-  const yr = '<label>🎓 Year · السنة</label><span class="chip on" style="font-weight:800">' + yo.en + ' — ' + yo.ar + (yearLocked() ? ' 🔒' : '') + '</span>' + (!yearLocked() ? '<button class="btn ghost sm" data-act="yearchg">Change year · غيّر السنة</button>' : '');
+  const yr = '<label>🎓 Year · السنة</label><span class="chip on" style="font-weight:800">' + (L() === 'ar' ? yo.ar + ' — ' + yo.en : yo.en + ' — ' + yo.ar) + (yearLocked() ? ' 🔒' : '') + '</span>' + (!yearLocked() ? '<button class="btn ghost sm" data-act="yearchg">Change year · غيّر السنة</button>' : '');
   if (!subs.length) return '<div class="chbar">' + yr + '<div class="sub" style="flex-basis:100%">No subjects for this year yet — coming soon. · لسه مفيش مواد للسنة دي، قريبًا.</div></div>';
   const eff = subs.includes(S.sub) ? S.sub : subs[0];
-  return '<div class="chbar">' + yr + '<label for="subsel">📖 Subject · المادة</label><select id="subsel" data-subsel>' + subs.map((s) => '<option value="' + s + '"' + (eff === s ? ' selected' : '') + '>' + ((SUBJECTS()[s] as any).ice || SUBJECTS()[s].ic) + ' ' + SUBJECTS()[s].en + ' — ' + SUBJECTS()[s].ar + '</option>').join('') + '</select><label for="chsel">📚 Chapter · الشابتر</label><select id="chsel" data-chsel>' + subChaptersL(eff).map((n) => '<option value="' + n + '"' + (+S.ch === +n ? ' selected' : '') + '>' + esc(chLabel(n)) + '</option>').join('') + '</select></div>';
+  return '<div class="chbar">' + yr + '<label for="subsel">📖 Subject · المادة</label><select id="subsel" data-subsel>' + subs.map((s) => '<option value="' + s + '"' + (eff === s ? ' selected' : '') + '>' + ((SUBJECTS()[s] as any).ice || SUBJECTS()[s].ic) + ' ' + (L() === 'ar' ? SUBJECTS()[s].ar : SUBJECTS()[s].en + ' — ' + SUBJECTS()[s].ar) + '</option>').join('') + '</select><label for="chsel">📚 Chapter · الشابتر</label><select id="chsel" data-chsel>' + subChaptersL(eff).map((n) => '<option value="' + n + '"' + (+S.ch === +n ? ' selected' : '') + '>' + esc(L() === 'ar' ? chLabelAr(n) : chLabel(n)) + '</option>').join('') + '</select></div>';
 }
 function copyText(t: string) { try { navigator.clipboard.writeText(t).then(() => toast('<div>Copied ✓ · تم النسخ</div>', 1800)); } catch (e) { toast('<div>Copied ✓ · تم النسخ</div>', 1800); } }
 function glinkBanner() { return (!S.accountKey || S.glinked) ? '' : '<div class="card mt2" style="border-color:rgba(245,165,36,.6)"><div class="row sb wrap"><div><b>⚠ Link your account with Google · اربط حسابك بجوجل</b><div class="sub">Sign-in will move to Google only soon. · الدخول قريبًا بجوجل بس.</div></div><button class="btn sm" data-act="glink">Link now · اربط الآن</button></div></div>'; }
@@ -224,7 +225,7 @@ function mastCard(k: string) { const m = topicMastery(k), a = topicAcc(k), n = A
 const CH_GAP = 150;
 function lbRows(list: any[], meUid: string, key: string, ch?: boolean) {
   const mi = list.findIndex((x) => x.uid === meUid);
-  return list.map((p, i) => '<div class="lrow' + (p.uid === meUid ? ' me' : '') + (i === 0 ? ' top' : '') + '" data-act="pv" data-u="' + esc(p.uid) + '" title="' + esc(tr('View profile', 'عرض البروفايل')) + '"><span class="rank r' + (i < 3 ? i + 1 : '') + '">' + (i + 1) + '</span>' + avatarH(p.name, '', p.on === undefined ? undefined : !!p.on, p.av, p.avm ? p.uid : null) + '<div class="n">' + esc(p.name) + (i === 0 ? icH('crown', 'crown') : '') + (p.uid === meUid ? ' <span class="tag">You</span>' : '') + '<small>Level ' + (p.lvl || lvlOf(p[key] || 0)) + '</small></div><div class="p">' + (p[key] || 0) + '<small>pts</small></div>' + (ch && mi > 0 && i === mi - 1 && p.on && (p.pts || 0) - (list[mi].pts || 0) <= CH_GAP ? '<button class="btn sm" data-act="chal" data-u="' + esc(p.uid) + '" data-n="' + esc(p.name) + '">⚔ Challenge</button>' : '') + '</div>').join('');
+  return list.map((p, i) => '<div class="lrow' + (p.uid === meUid ? ' me' : '') + (i === 0 ? ' top' : '') + '" data-act="pv" data-u="' + esc(p.uid) + '" title="' + esc(tr('View profile', 'عرض البروفايل')) + '"><span class="rank r' + (i < 3 ? i + 1 : '') + '">' + (i + 1) + '</span>' + avatarH(cleanName(p.name), '', p.on === undefined ? undefined : !!p.on, p.av, p.avm ? p.uid : null) + '<div class="n">' + esc(cleanName(p.name)) + (i === 0 ? icH('crown', 'crown') : '') + (p.uid === meUid ? ' <span class="tag">You</span>' : '') + '<small>Level ' + (p.lvl || lvlOf(p[key] || 0)) + '</small></div><div class="p">' + (p[key] || 0) + '<small>pts</small></div>' + (ch && mi > 0 && i === mi - 1 && p.on && (p.pts || 0) - (list[mi].pts || 0) <= CH_GAP ? '<button class="btn sm" data-act="chal" data-u="' + esc(p.uid) + '" data-n="' + esc(p.name) + '">⚔ Challenge</button>' : '') + '</div>').join('');
 }
 
 function lbV(n: number, list: any[], meUid: string, wk: boolean) {
@@ -280,7 +281,14 @@ function masteryList(tp: any) {
 }
 function sessList(sess: any[]) {
   if (!sess || !sess.length) return '<div class="empty">' + tr('No sessions yet', 'لسه ما بدأتش أي جلسة') + '</div>';
-  return sess.map((s) => '<div class="li"><div class="t"><b>' + (s.m === 'x' || s.mode === 'exam' ? tr('Exam', 'امتحان') : tr('Review', 'مراجعة')) + ' · ' + nfmt(s.a !== undefined ? s.a : s.acc) + '%</b><span>' + ago(s.d !== undefined ? s.d : s.date) + ' · ' + nfmt(s.c) + '/' + nfmt(s.n) + '</span></div></div>').join('');
+  return sess.map((s) => {
+    const when = s.d !== undefined ? s.d : s.date;
+    const d = new Date(Number(when) || 0);
+    const day = isNaN(d.getTime()) || !when ? '' : d.toLocaleDateString(L() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString(L() === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+    const subs = Object.keys((s && s.per) || {}).map((k) => { const t: any = SUBJECTS()[k] || METAR?.TOPICS?.[k]; return t ? (L() === 'ar' ? (t.ar || t.en) : t.en) : ''; }).filter(Boolean).slice(0, 2).join(' · ');
+    const acc = s.a !== undefined ? s.a : s.acc;
+    return '<div class="li"><div class="t"><b>' + (s.m === 'x' || s.mode === 'exam' ? tr('Exam', 'امتحان') : tr('Review', 'مراجعة')) + ' · ' + nfmt(acc) + '%</b><span>' + (day ? day + ' · ' : '') + (subs ? esc(subs) + ' · ' : '') + nfmt(s.c) + '/' + nfmt(s.n) + '</span></div></div>';
+  }).join('');
 }
 function weekBarsC(counts: number[]) {
   const mx = Math.max(1, ...counts);
@@ -802,8 +810,8 @@ function Srs({ ctx }: { ctx: any }) {
     '<div class="r2-big">' + nfmt(due.length) + '<small> ' + tr('due now', 'مستحق دلوقتي') + '</small></div></div>' +
     '<div class="row wrap mt"><button class="btn big" data-act="r2SrsStart"' + (due.length ? '' : ' disabled') + '>▶ ' + tr('Review now', 'راجع دلوقتي') + ' (' + nfmt(Math.min(20, due.length)) + ')</button></div></div>' +
     '<div class="r2-grid mt2"><div class="r2-kpi"><div class="v">' + nfmt(lst.length) + '</div><div class="k">' + tr('Tracked mistakes', 'أخطاء متابَعة') + '</div></div>' +
-    '<div class="r2-kpi"><div class="v">' + nfmt(soon) + '</div><div class="k">' + tr('Due within 24h', 'مستحقة خلال ٢٤ ساعة') + '</div></div>' +
-    '<div class="r2-kpi"><div class="v">' + nfmt(week) + '</div><div class="k">' + tr('Due this week', 'مستحقة الأسبوع ده') + '</div></div>' +
+    '<div class="r2-kpi"><div class="v">' + nfmt(soon) + '</div><div class="k">' + tr('Becoming due in 24h', 'هتستحق خلال ٢٤ ساعة') + '</div></div>' +
+    '<div class="r2-kpi"><div class="v">' + nfmt(week) + '</div><div class="k">' + tr('Becoming due this week', 'هتستحق الأسبوع ده') + '</div></div>' +
     '<div class="r2-kpi"><div class="v">' + nfmt(S.srsGrad || 0) + '</div><div class="k">' + tr('Graduated', 'اتخرّجت') + '</div></div></div>' +
     '<div class="card mt2"><h3>' + tr('Review stages', 'مراحل المراجعة') + '</h3>' + stage.map((s: any) => '<div class="r2-stage"><span class="n">' + esc(s.l) + '</span><div class="bar"><i style="width:' + Math.round((100 * s.n) / mx) + '%"></i></div><b>' + nfmt(s.n) + '</b></div>').join('') + '</div>' +
     '<div class="card mt2"><h3>' + tr('Due now', 'المستحقة دلوقتي') + '</h3>' + (due.length ? '<div class="mt">' + due.slice(0, 10).map((x: any) => '<div class="li"><div class="t"><b style="font-weight:600">' + esc(RF.qText(x.q)).slice(0, 110) + '</b><span>' + esc(RF.chName(METAR, x.q.tp)) + '</span></div></div>').join('') + '</div>' : '<div class="empty">' + (lst.length ? tr('Nothing due. Come back later.', 'مفيش حاجة مستحقة. ارجع بعدين.') : tr('No mistakes yet. Wrong answers will show up here.', 'مفيش أخطاء لسه. الأسئلة الغلط هتظهر هنا.')) + '</div>') + '</div></div>';
@@ -866,7 +874,7 @@ function Badges({ ctx }: { ctx: any }) {
 }
 
 function dcRows(list: any[]) {
-  return list.map((p, i) => '<div class="lrow' + (p.uid === S.uid ? ' me' : '') + (i === 0 ? ' top' : '') + '" data-act="pv" data-u="' + esc(p.uid) + '"><span class="rank r' + (i < 3 ? i + 1 : '') + '">' + nfmt(i + 1) + '</span>' + avatarH(p.name, '', undefined, p.av, p.avm ? p.uid : null) + '<div class="n">' + esc(p.name) + (p.uid === S.uid ? ' <span class="tag">' + tr('You', 'أنت') + '</span>' : '') + '<small>' + fmt(p.dt || 0) + '</small></div><div class="p">' + nfmt(p.ds) + '<small>/5</small></div></div>').join('');
+  return list.map((p, i) => '<div class="lrow' + (p.uid === S.uid ? ' me' : '') + (i === 0 ? ' top' : '') + '" data-act="pv" data-u="' + esc(p.uid) + '"><span class="rank r' + (i < 3 ? i + 1 : '') + '">' + nfmt(i + 1) + '</span>' + avatarH(cleanName(p.name), '', undefined, p.av, p.avm ? p.uid : null) + '<div class="n">' + esc(cleanName(p.name)) + (p.uid === S.uid ? ' <span class="tag">' + tr('You', 'أنت') + '</span>' : '') + '<small>' + fmt(p.dt || 0) + '</small></div><div class="p">' + nfmt(p.ds) + '<small>/5</small></div></div>').join('');
 }
 function Daily({ ctx }: { ctx: any }) {
   const sess = useSession(ctx); const all = useBank(ctx); const [, bump] = useBump();
@@ -886,8 +894,8 @@ function Daily({ ctx }: { ctx: any }) {
   R2.ensure();
   const sum = Object.keys(S.dchal || {}).length;
   const html = '<div class="fade"><div class="r2-hero"><div class="r2-row"><div><h1>⚔️ ' + tr('Daily challenge', 'التحدي اليومي') + '</h1><div class="rf-mini">' + tr('The same 5 questions for everyone today. One attempt. Resets at midnight Cairo time.', 'نفس الـ٥ أسئلة للكل النهارده. محاولة واحدة. بيتجدد منتصف الليل بتوقيت القاهرة.') + '</div></div>' +
-    (mine ? '<div class="r2-big">' + nfmt(mine.s) + '/5<small> · ' + fmt(mine.t) + '</small></div>' : '<span class="r2-pill">' + d + '</span>') + '</div>' +
-    '<div class="row wrap mt">' + (mine ? '<span class="chip">✅ ' + tr('Done for today', 'خلصت النهارده') + '</span>' : '<button class="btn big" data-act="r2Daily">▶ ' + tr('Start the challenge', 'ابدأ التحدي') + '</button>') + '<span class="chip">' + tr('Completed', 'خلّصت') + ': ' + nfmt(sum) + '</span></div></div>' +
+    (mine ? '<div class="r2-big">' + nfmt(mine.s) + '/5<small> · ' + fmt(mine.t) + '</small></div>' : '<span class="r2-pill">' + (() => { const dt = new Date(d + 'T00:00:00'); return isNaN(dt.getTime()) ? d : dt.toLocaleDateString(L() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long' }); })() + '</span>') + '</div>' +
+    '<div class="row wrap mt">' + (mine ? '<span class="chip">✅ ' + tr('Done for today', 'خلصت النهارده') + '</span>' : '<button class="btn big" data-act="r2Daily">▶ ' + tr('Start the challenge', 'ابدأ التحدي') + '</button>') + '<span class="chip">' + tr('Days completed', 'أيام كمّلتها') + ': ' + nfmt(sum) + '</span></div></div>' +
     (!S.accountKey ? '<div class="card mt2"><div class="rf-mini">ℹ️ ' + tr('Sign in with Google to appear on the leaderboard.', 'سجّل دخول بجوجل عشان تظهر في لوحة المتصدرين.') + '</div></div>' : '') +
     '<div class="card mt2"><h3>🏆 ' + tr("Today's leaderboard", 'متصدرين النهارده') + '</h3><div id="r2Board" class="mt">' + (board || '<div class="empty">' + tr('Loading…', 'جاري التحميل…') + '</div>') + '</div></div></div>';
   return <HtmlShell ctx={ctx} html={html} bump={bump} />;

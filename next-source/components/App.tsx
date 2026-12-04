@@ -39,6 +39,28 @@ const TITLE_X: Record<string, [string, string]> = {
   plan: ['My Plan', 'خطتي'],
 };
 
+/* Route map: every view has a real URL, and every URL opens its own view.
+   Before this, only /plan/ was wired and every other link fell back to the last
+   screen the visitor had open. */
+export const VIEW_PATH: Record<string, string> = {
+  dashboard: '', bebo: 'bebo', study: 'study', subjects: 'subjects', flash: 'flashcards',
+  arena: 'arena', board: 'leaderboard', progress: 'progress', plan: 'plan', results: 'results',
+  saved: 'saved', profile: 'profile', admin: 'admin', settings: 'settings', daily: 'daily',
+  badges: 'badges', stats: 'stats', contact: 'message-admin', review: 'review', srs: 'progress',
+};
+const PATH_VIEW: Record<string, string> = {};
+Object.keys(VIEW_PATH).forEach((k) => { if (VIEW_PATH[k]) PATH_VIEW[VIEW_PATH[k]] = k; });
+export function viewFromPath(p: string) {
+  const seg = String(p || '').replace(/^\/+|\/+$/g, '').split('/')[0];
+  if (!seg) return 'dashboard';
+  return PATH_VIEW[seg] || '';
+}
+export function pathFor(v: string, a?: any) {
+  const s = VIEW_PATH[v];
+  const base = s ? '/' + s + '/' : '/';
+  return v === 'pview' && a ? '/profile/#p=' + a : base;
+}
+
 export const AppCtx = React.createContext<any>(null);
 
 export default function App() {
@@ -128,7 +150,8 @@ export default function App() {
       try {
         const last = JSON.parse(localStorage.getItem('rhqb_last') || 'null');
         const ph=location.hash.match(/p=([A-Za-z0-9_-]+)/);
-        if(ph)setCur({v:'pview',a:ph[1]});else if(location.hash.includes('join='))setCur({v:'arena'});else if(location.hash.includes('msg=')||location.pathname.indexOf('message-admin')>=0)setCur({v:'contact'});else if(location.pathname.indexOf('plan')>=0)setCur({v:'plan'});else if (last && last.v) setCur({ v: last.v });
+        const byPath=viewFromPath(location.pathname);
+        if(ph)setCur({v:'pview',a:ph[1]});else if(location.hash.includes('join='))setCur({v:'arena'});else if(location.hash.includes('msg=')||location.pathname.indexOf('message-admin')>=0)setCur({v:'contact'});else if(byPath)setCur({v:byPath});else if (last && last.v) setCur({ v: last.v });
       } catch (e) {}
       // leave penalty from previous abrupt exit
       try {
@@ -200,9 +223,12 @@ export default function App() {
     navStk.current.length = navPos.current;
     navStk.current.push(e);
     navPos.current = navStk.current.length;
+    // Keep the address bar in step with the screen, so a link, a bookmark or the
+    // back button all point at the view the visitor is actually looking at.
+    const url = pathFor(e.v, e.a);
     try {
-      if (navPos.current === 1) history.replaceState({ rq: 1 }, '');
-      else history.pushState({ rq: navPos.current }, '');
+      if (navPos.current === 1) history.replaceState({ rq: 1, v: e.v }, '', url);
+      else history.pushState({ rq: navPos.current, v: e.v }, '', url);
     } catch (x) {}
   }
   function go(v: string, a?: any, fromPop?: boolean) {
@@ -211,7 +237,7 @@ export default function App() {
     leaveRef.current = [];
     document.getElementById('app')?.classList.remove('open');
     setCur({ v, a });
-    try { if (['dashboard', 'study', 'subjects', 'flash', 'arena', 'board', 'profile', 'settings'].includes(v)) localStorage.setItem('rhqb_last', JSON.stringify({ v })); } catch (e) {}
+    try { localStorage.setItem('rhqb_last', JSON.stringify({ v })); } catch (e) {}
     if (!fromPop) navPush({ v, a });
     return true;
   }
@@ -219,7 +245,13 @@ export default function App() {
     const onPop = (ev: PopStateEvent) => {
       if (navIgn.current > 0) { navIgn.current--; return; }
       const n = ev.state && ev.state.rq;
-      if (!n || !navStk.current[n - 1] || n === navPos.current) return;
+      if (!n) {
+        // An entry we did not create (direct load, then Back): follow the URL.
+        const byPath = viewFromPath(location.pathname);
+        if (byPath) { navPos.current = 0; go(byPath, undefined, true); }
+        return;
+      }
+      if (!navStk.current[n - 1] || n === navPos.current) return;
       const stay = () => { navIgn.current++; history.go(navPos.current - n); };
       if (guardRef.current()) { stay(); return; }
       navPos.current = n;
@@ -327,7 +359,7 @@ export default function App() {
             <span className="sp"></span>
             <span id="dbp" title={DB.st === 'err' ? 'Cannot reach database' : DB.ok() ? 'Connected' : 'Local'}>
               <span className={'d ' + (DB.ok() && DB.st === 'on' ? 'on' : DB.st === 'err' ? 'off' : '')}></span>
-              <span className="hide-m">{DB.ok() && DB.st === 'on' ? 'Online' : DB.st === 'err' ? 'Offline' : 'Local'}</span>
+              <span className="hide-m">{DB.ok() && DB.st === 'on' ? tr('Online', 'أونلاين') : DB.st === 'err' ? tr('Offline', 'أوفلاين') : tr('Local', 'محلي')}</span>
             </span>
             <button className="icon-btn langbtn" aria-label="language" title={tr('العربية', 'English')}
               onClick={() => { if (guardRef.current()) return; S.lang = L() === 'ar' ? 'en' : 'ar'; save(true); location.reload(); }}>

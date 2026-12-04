@@ -1,0 +1,7 @@
+next-source/node_modules/
+next-source/.next/
+next-source/out/
+next-source/public/data/
+next-source/public/assets/
+next-source/tsconfig.tsbuildinfo
+node_modules/

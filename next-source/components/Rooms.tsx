@@ -9,6 +9,7 @@ import { YEARS, subjectsForYear, chLabel, cfg, saveCfg } from '../lib/cfg';
 import { RF } from '../lib/features';
 import { ic, icH } from './Icon';
 import { ACTREG, mwrap } from './modalx';
+import { translateHtml } from '../lib/i18n';
 import { pushProfile } from '../lib/profile';
 import { loadBoard, ensureAll, warmBank, _BYID, avatarH, chSelect, chTopics, loadAvm } from './Views';
 
@@ -48,7 +49,12 @@ export default function ArenaView({ ctx, arg }: { ctx: any; arg?: any }) {
     const $ = (s: string) => box.querySelector(s) as any;
     const main = (html: string) => {
       if (!alive) return;
-      box.innerHTML = html;
+      // Friends Arena used to paint its English labels straight into the DOM, so the
+      // Arabic UI showed "CREATE ROOM / JOIN ROOM / RECENT ROOMS". Run it through the
+      // same translator the rest of the app uses.
+      let out = html;
+      try { out = translateHtml(html, null as any); } catch (e) { out = html; }
+      box.innerHTML = out;
       try { box.querySelectorAll('[data-avm]').forEach((el) => loadAvm(el.getAttribute('data-avm')!)); } catch (e) { }
     };
     const rr = (fn: () => any) => fn();

@@ -32,10 +32,11 @@ export async function topicPcts() {
 }
 export async function allMistakesCount() { const m = await getQMap(); let c = 0; for (const id in S.q) { const e = S.q[id]; if (e && e.ok === false && m.q[id]) c++; } return c; }
 export async function overallAll() {
+  // Mastery is measured against the questions he has actually answered. Dividing by
+  // the whole bank (23,732 questions) made a 91%-accuracy student read 0%.
   const m = await getQMap();
   let tot = 0, got = 0;
-  for (const tp in m.n) tot += m.n[tp] || 0;
-  for (const id in S.q) if (m.q[id] && mastered(id)) got++;
+  for (const id in S.q) { if (!m.q[id]) continue; const e = S.q[id]; if (!e || !e.n) continue; tot++; if (mastered(id)) got++; }
   return tot ? Math.round((100 * got) / tot) : 0;
 }
 /* Profile from local state only (no network), used while/if the mastery map is unavailable. */

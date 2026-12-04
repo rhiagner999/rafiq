@@ -19,7 +19,7 @@ export const BEBO_JS = `
 (function(){
 'use strict';
 var EP='https://rafiq-ai.rafiq-ai.workers.dev';
-var IMG={idle:'assets/8be01ee510bb.jpg',think:'assets/f7921adc7247.jpg',happy:'assets/c142f48f7b9e.jpg',wave:'assets/f7921adc7247.jpg'};
+var IMG={idle:'/assets/8be01ee510bb.jpg',think:'/assets/f7921adc7247.jpg',happy:'/assets/c142f48f7b9e.jpg',wave:'/assets/f7921adc7247.jpg'};
 var $=function(s){return document.querySelector(s)};
 var ar=function(){return document.documentElement.lang!=='en'};
 var T=function(a,e){return ar()?a:e};
@@ -58,7 +58,7 @@ function setState(s){
   var a=$('#bb-av');if(a)a.style.backgroundImage=u;var sa=document.querySelector('.bb-sav');if(sa)sa.style.backgroundImage=u;var b=document.querySelector('.bb-big');if(b)b.style.backgroundImage=u;
   var nm=$('#bb-nm');if(a)a.classList.toggle('busy',s==='think');if(nm)nm.classList.toggle('busy',s==='think');
 }
-var VID={"idle": "assets/c591d1792374.mp4", "think": "assets/113e1c022c11.mp4", "happy": "assets/9031fdb03d36.mp4", "wave": "assets/9031fdb03d36.mp4"};
+var VID={"idle": "/assets/c591d1792374.mp4", "think": "/assets/113e1c022c11.mp4", "happy": "/assets/9031fdb03d36.mp4", "wave": "/assets/9031fdb03d36.mp4"};
 var _ss=setState;setState=function(s){_ss(s);window.__orbLast=s;try{window.__orbSet(s)}catch(e){}var big=document.querySelector('.bb-big');if(big){var v=big.querySelector('video');var src=VID[s]||VID.idle;if(!v){big.style.backgroundImage='none';v=document.createElement('video');v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.controls=false;v.disablePictureInPicture=true;v.disableRemotePlayback=true;v.setAttribute('controlslist','nodownload nofullscreen noremoteplayback');v.style.cssText='width:100%;height:100%;border-radius:50%;object-fit:cover;transform:scale(1.18)';big.appendChild(v)}if(v.getAttribute('data-s')!==s){v.setAttribute('data-s',s);v.src=src;v.play().catch(function(){})}}};
 function status(t){var e=document.querySelector('#bb-nm em');if(e)e.textContent=t}
 function ui(){renderSide();
@@ -647,7 +647,7 @@ window.__bebo={open:open,close:close,send:send,setState:setState,hist:function()
 export const ORB_JS = `
 (function(){
 var B='https://rafiq-nursing.com/assets/';
-var BASE=window.__ORB_BASE||'assets/bebo-orb/';
+var BASE=window.__ORB_BASE||'/assets/bebo-orb/';
 var CL={idle:'idle.mp4',think:'think.mp4',listen:'listen.mp4',happy:'happy.mp4',calm:'calm.mp4',wave:'wave.mp4'};
 var STILL=BASE+'still.jpg';
 function mk(e){var vid=(e.classList.contains('bb-big')||e.id==='bb-av');var o;
