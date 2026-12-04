@@ -186,6 +186,10 @@ function HtmlShell({ ctx, html, bind, bump }: { ctx: any; html: string; bind?: (
   }
   function onChange(e: React.ChangeEvent) {
     const t = e.target as HTMLElement;
+    if (t.hasAttribute('data-plb')) {
+      try { const k = t.getAttribute('data-plb')!.split(':'); PL.blockSet(k[0], k[1], (t as HTMLInputElement).value); } catch (err) {}
+      return;
+    }
     if (t.hasAttribute('data-pl')) {
       try { const f = PL.st.form; if (f) { f[t.getAttribute('data-pl')!] = (t as HTMLInputElement).value; if (t.hasAttribute('data-plre')) { f.chs = []; bump(); } } } catch (err) {}
       return;
@@ -208,7 +212,15 @@ function HtmlShell({ ctx, html, bind, bump }: { ctx: any; html: string; bind?: (
       }
     };
     root.addEventListener('change', h);
-    return () => root.removeEventListener('change', h);
+    const pf = (e: Event) => {
+      const t = e.target as HTMLElement; if (!t || !t.hasAttribute) return;
+      try {
+        if (t.hasAttribute('data-plb')) { const k = t.getAttribute('data-plb')!.split(':'); PL.blockSet(k[0], k[1], (t as HTMLInputElement).value); return; }
+        if (t.hasAttribute('data-pl')) { const f = PL.st.form; if (f) { f[t.getAttribute('data-pl')!] = (t as HTMLInputElement).value; if (t.hasAttribute('data-plre') && e.type === 'change') { f.chs = []; bump(); } } }
+      } catch (err) {}
+    };
+    root.addEventListener('input', pf); root.addEventListener('change', pf);
+    return () => { root.removeEventListener('change', h); root.removeEventListener('input', pf); root.removeEventListener('change', pf); };
   }, []);
   return <div ref={ref} onClick={onClick} onChange={onChange} dangerouslySetInnerHTML={initObj.current} />;
 }

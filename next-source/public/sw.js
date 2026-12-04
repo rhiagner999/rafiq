@@ -2,7 +2,7 @@
    Two cache tiers: CACHE (shell + hashed build files, replaced on each deploy)
    and DATA_CACHE (question bank + meta, survives deploys so a version bump
    never forces re-downloading megabytes of data). */
-const CACHE = 'rafiq-next-v51';
+const CACHE = 'rafiq-next-v52';
 const DATA_CACHE = 'rafiq-data';
 const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
