@@ -1718,3 +1718,9 @@ body.touring #modal{display:none!important}
 .cov::before{background:linear-gradient(0deg,rgba(0,0,0,.55),transparent 18%)}
 .cov-n{background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
 .cov-n{bottom:auto;top:9px;inset-inline-start:auto;left:9px;right:auto;font-size:10.5px;padding:2px 8px}
+
+.cov[data-nocov]{justify-content:flex-end}
+.cov[data-nocov] .cov-ic{position:absolute;top:18px;inset-inline-start:18px;font-size:46px;line-height:1}
+.cov[data-nocov] .cov-n{top:auto;bottom:14px;left:auto;inset-inline-start:14px}
+.cov[data-nocov]::before{background:linear-gradient(0deg,rgba(0,0,0,.62),transparent 55%)}
+.cov{background:var(--ci,none) center/cover no-repeat,var(--cg)}

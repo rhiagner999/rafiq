@@ -770,13 +770,14 @@ function Subjects({ ctx }: { ctx: any }) {
 }
 
 
+const COVERED = ['ob', 'ped', 'he5', 'rm5', 'en5', 'pedp', 'obp'];
 const COVG = ['#0b3b8f,#2f6bff', '#6a1b9a,#e040fb', '#00695c,#1de9b6', '#b3541e,#ffb74d', '#1a237e,#5c6bc0', '#ad1457,#ff6090', '#37474f,#78909c'];
 function subCovers() {
   const subs = subjectsForL(); if (!subs.length) return '';
   const eff = subs.includes(S.sub) ? S.sub : subs[0];
   const cards = subs.map((k, i) => {
     const sm: any = SUBJECTS()[k], n = subChaptersL(k).length;
-    return '<button class="cov' + (k === eff ? ' sel' : '') + '" data-act="subcover" data-sub="' + k + '" style="--cg:linear-gradient(160deg,' + COVG[i % COVG.length] + ');--ci:url(/assets/covers/' + k + '.jpg)"><em class="cov-n">' + n + ' ' + tr('chapters', 'شابتر') + '</em></button>';
+    return '<button class="cov' + (k === eff ? ' sel' : '') + '" data-act="subcover" data-sub="' + k + '" style="--cg:linear-gradient(160deg,' + COVG[i % COVG.length] + ')' + (COVERED.includes(k) ? ';--ci:url(/assets/covers/' + k + '.jpg)' : '') + '"' + (COVERED.includes(k) ? '' : ' data-nocov="1"') + '>' + (COVERED.includes(k) ? '' : '<span class="cov-ic">' + sm.ic + '</span><b class="cov-t">' + esc(tr(sm.en, sm.ar)) + '</b><small class="cov-s">' + esc(L() === 'ar' ? sm.en : sm.ar) + '</small>') + '<em class="cov-n">' + n + ' ' + tr('chapters', 'شابتر') + '</em></button>';
   }).join('');
   return '<div class="covs">' + cards + '</div><div class="covdots">' + subs.map((k) => '<i class="' + (k === eff ? 'on' : '') + '"></i>').join('') + '</div>';
 }
