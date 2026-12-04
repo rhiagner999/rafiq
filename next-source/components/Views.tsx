@@ -1489,4 +1489,4 @@ export default Views;
 export { BYID as _BYID, ensureAll, startSession, chSelect, chTopics, loadAvm };
 
 bindPlanActs(ACT);
-initPlan({ startSession, meta: () => METAR });
+initPlan({ startSession, meta: () => METAR, bank: () => Object.values(BYID) });
