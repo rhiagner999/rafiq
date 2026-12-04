@@ -1632,3 +1632,9 @@ body.touring #modal{display:none!important}
 .pf4-chips .chip.pfp-load{padding:6px 11px;background:var(--surface);border-color:var(--border)}
 .pf4-spin{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid rgba(148,163,210,.3);border-top-color:#7aa2ff;animation:pf4spin .8s linear infinite}
 @keyframes pf4spin{to{transform:rotate(360deg)}}
+
+.pf4-adm{margin-top:12px;padding:12px;border:1px dashed rgba(124,58,237,.45);border-radius:var(--r-md);background:rgba(124,58,237,.08)}
+.pf4-adm-t{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px;color:var(--text)}
+.pf4-adm-t b{font-weight:800}
+.pf4-adm-t span{display:block;width:100%;color:var(--muted);font-size:11.5px;font-weight:500;line-height:1.7}
+.pf4-adm .btn.sm{font-size:12px}
