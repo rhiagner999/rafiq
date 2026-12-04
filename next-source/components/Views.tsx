@@ -770,7 +770,7 @@ function Subjects({ ctx }: { ctx: any }) {
 }
 
 
-const COVFILE: Record<string, string> = {"ob": "ob", "ped": "ped", "he5": "he5", "rm5": "rm5", "en5": "en5", "pedp": "pedp", "obp": "obp", "ob3": "ob", "obp3": "obp", "ped3": "ped", "pedp3": "pedp", "en3": "en5", "fn4": "fn", "fn1": "fn", "hu4": "hu4", "ps4": "ps4", "mi4": "mi4", "ph4": "ph4"};
+const COVFILE: Record<string, string> = {"ob": "ob", "ped": "ped", "he5": "he5", "rm5": "rm5", "en5": "en5", "pedp": "pedp", "obp": "obp", "ob3": "ob", "obp3": "obp", "ped3": "ped", "pedp3": "pedp", "en3": "en5", "fn4": "fn", "fn1": "fn", "hu4": "hu4", "ps4": "ps4", "mi4": "mi4", "ph4": "ph4", "an4": "anat", "anat": "anat", "psy3": "psy3", "ar1": "ar", "ar2": "ar", "ar3": "ar", "dv3": "dv3", "st2": "st", "stat2": "st", "st3": "st", "cp1": "cp", "cp2": "cp", "cp3": "cp", "isl1": "isl", "isl2": "isl", "isl3": "isl", "chr1": "chr", "chr2": "chr", "chr3": "chr", "app3": "app3", "lsk3": "lsk3", "msn": "msn", "sg2": "sg2", "im2": "im2", "pc1": "pc", "pc2": "pc", "chn": "chn", "msp": "msp", "en2": "en2", "bio2": "bio", "bi1": "bio", "en1": "en1", "math1": "math1", "st1": "st1"};
 const COVG = ['#0b3b8f,#2f6bff', '#6a1b9a,#e040fb', '#00695c,#1de9b6', '#b3541e,#ffb74d', '#1a237e,#5c6bc0', '#ad1457,#ff6090', '#37474f,#78909c'];
 function subCovers() {
   const subs = subjectsForL(); if (!subs.length) return '';
