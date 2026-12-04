@@ -69,6 +69,8 @@ export default function App() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [authed, setAuthed] = useState(false);
   const [cur, setCur] = useState<{ v: string; a?: any }>({ v: 'dashboard' });
+  const [subCtx, setSubCtx] = useState<string | null>(null);
+  useEffect(() => { const h = (e: any) => setSubCtx(e.detail || null); window.addEventListener('rfq-subctx', h); return () => window.removeEventListener('rfq-subctx', h); }, []);
   const [toastState, setToastState] = useState<{ html: string; show: boolean }>({ html: '', show: false });
   const [modalHtml, setModalHtml] = useState<any>(null);
   const [tourOn, setTourOn] = useState(false);
@@ -374,7 +376,17 @@ export default function App() {
             {ready && meta ? <ViewHost ctx={ctx} /> : <ViewSkeleton />}
           </main>
         </div>
-        <nav className="bnav" id="bnav">
+        <nav className={'bnav' + (subCtx ? ' subctx' : '')} id="bnav">
+          {subCtx ? <>
+            {[['study', 'Questions', 'الأسئلة', 'book'], ['flash', 'Cards', 'كروت', 'cards'], ['dashboard', 'Home', 'الرئيسية', 'grid'], ['podcast', 'Podcast', 'بودكاست', 'voice'], ['arena', 'Challenge', 'تحدي', 'swords']].map((n: any) => (
+              <button key={n[0]} data-nav={n[0]} className={cur.v === n[0] ? 'on' : ''} onClick={() => { if (n[0] === 'dashboard') setSubCtx(null); go(n[0]); }}>
+                <i>{ic(n[3])}</i><span>{tr(n[1], n[2])}</span>
+              </button>
+            ))}
+            <button id="bsubs" onClick={() => { setSubCtx(null); go('subjects'); }}>
+              <i>{ic('layers')}</i><span>{tr('Subjects', 'المواد')}</span>
+            </button>
+          </> : <>
           {[['study', 'Study', 'المذاكرة', 'book'], ['subjects', 'Subjects', 'المواد', 'layers'], ['dashboard', 'Home', 'الرئيسية', 'grid'], ['arena', 'Arena', 'الأصدقاء', 'users']].map((n: any) => (
             <button key={n[0]} data-nav={n[0]} className={cur.v === n[0] ? 'on' : ''} onClick={() => go(n[0])}>
               <i>{ic(n[3])}</i><span>{tr(n[1], n[2])}</span>
@@ -383,6 +395,7 @@ export default function App() {
           <button id="bmore" onClick={() => document.getElementById('app')?.classList.toggle('open')}>
             <i>{ic('menu')}</i><span>{tr('More', 'المزيد')}</span>
           </button>
+          </>}
         </nav>
       </div>
       <div id="toast" className={toastState.show ? 'show' : ''} dangerouslySetInnerHTML={{ __html: toastState.html }} onClick={() => setToastState((t) => ({ ...t, show: false }))}></div>

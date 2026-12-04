@@ -765,10 +765,26 @@ function Subjects({ ctx }: { ctx: any }) {
   const [, bump] = useBump();
   if (sess) return sess;
   if (!all) return <Skel />;
-  const html = '<div class="fade"><h1>Subjects</h1><div class="sub">Pick a subject and start<span class="ar ar-opt"> · اختار موضوع وابدأ</span></div>' + chSelect() + '<div class="grid g3 mt2">' + chTopics().map(mastCard).join('') + '</div></div>';
+  const html = '<div class="fade"><h1>Subjects</h1><div class="sub">Pick a subject and start<span class="ar ar-opt"> · اختار موضوع وابدأ</span></div>' + subCovers() + chSelect() + '<div class="grid g3 mt2">' + chTopics().map(mastCard).join('') + '</div></div>';
   return <><SearchCard ctx={ctx} /><HtmlShell ctx={ctx} html={html} bump={bump} /></>;
 }
 
+
+const COVG = ['#0b3b8f,#2f6bff', '#6a1b9a,#e040fb', '#00695c,#1de9b6', '#b3541e,#ffb74d', '#1a237e,#5c6bc0', '#ad1457,#ff6090', '#37474f,#78909c'];
+function subCovers() {
+  const subs = subjectsForL(); if (!subs.length) return '';
+  const eff = subs.includes(S.sub) ? S.sub : subs[0];
+  const cards = subs.map((k, i) => {
+    const sm: any = SUBJECTS()[k], n = subChaptersL(k).length;
+    return '<button class="cov' + (k === eff ? ' sel' : '') + '" data-act="subcover" data-sub="' + k + '" style="--cg:linear-gradient(160deg,' + COVG[i % COVG.length] + ');--ci:url(/assets/covers/' + k + '.jpg)"><em class="cov-n">' + n + ' ' + tr('chapters', 'شابتر') + '</em></button>';
+  }).join('');
+  return '<div class="covs">' + cards + '</div><div class="covdots">' + subs.map((k) => '<i class="' + (k === eff ? 'on' : '') + '"></i>').join('') + '</div>';
+}
+ACT.subcover = (el, ctx, bump) => {
+  const k = el.dataset.sub!; S.sub = k; S.ch = +subChaptersL(k)[0]; cfg.topics = new Set(chTopics()); saveCfg(); save();
+  window.dispatchEvent(new CustomEvent('rfq-subctx', { detail: k }));
+  bump();
+};
 /* ================= results ================= */
 function Results({ ctx }: { ctx: any }) {
   const sess = useSession(ctx);
