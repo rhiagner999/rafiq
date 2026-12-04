@@ -4,7 +4,7 @@
 import { S, save, esc, toast, tr } from './store';
 import { RF } from './features';
 
-const r = { S, UN: save, UQ: esc, oR: toast, tr };
+const r: any = { get S() { return S; }, UN: save, UQ: esc, oR: toast, tr };
 let J: any = null;
 let MREF: any = null;
 let BANKREF: any = null;
