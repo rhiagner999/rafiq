@@ -1577,3 +1577,54 @@ body.touring #modal{display:none!important}
 .ar-home input.code{min-width:0;flex:1 1 120px;max-width:100%}
 /* Bebo composer: comfortable tap targets for the small icon buttons */
 #bebo-panel .bb-in button,#bebo-panel .bb-tools button{min-width:38px;min-height:38px}
+
+/* ===== profile v4 — immersive cover (design 4) ===== */
+.pf4-hero{position:relative;height:186px;border-radius:var(--r-xl);overflow:hidden;background:radial-gradient(520px 280px at 18% 0,rgba(47,107,255,.72),transparent 62%),radial-gradient(420px 280px at 100% 18%,rgba(124,58,237,.5),transparent 62%),radial-gradient(380px 240px at 60% 100%,rgba(56,189,248,.38),transparent 66%),linear-gradient(160deg,#0d1a3d,#0a1226);background-size:cover;background-position:center}
+.pf4-hero:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1px);background-size:16px 16px;opacity:.45;pointer-events:none}
+.pf4-hero.has{background-color:#0a1226}
+.pf4-hero.has:before{opacity:0}
+.pf4-hero.has:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,11,22,.05) 25%,rgba(7,11,22,.92));pointer-events:none}
+.pf4-cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.pf4-tools{position:absolute;inset:12px 12px auto 12px;display:flex;gap:8px;z-index:3}
+.pf4-tools .sp{flex:1}
+.pf4-body{position:relative;z-index:4;margin:-64px auto 0;padding:0 2px}
+.pf4-who{text-align:center}
+.pf4-avwrap{position:relative;display:inline-block;margin-bottom:14px}
+.pf4-avwrap .pf-av{border-width:3px;padding:3px}
+.pf4-who h1{margin:0;font-size:23px;letter-spacing:-.4px}
+.pf4-sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+.pf4-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.pf4-chips .chip{font-size:12px;padding:4px 10px;gap:5px}
+.pf4-chips .chip svg{width:14px;height:14px}
+.pf4-chips .chip.gold{border-color:rgba(251,191,36,.5);background:linear-gradient(160deg,rgba(251,191,36,.24),rgba(245,158,11,.10));color:#fbbf24;box-shadow:inset 0 0 0 1px rgba(251,191,36,.18),0 8px 22px -12px rgba(251,191,36,.7)}
+.pf4-glass{margin-top:14px;background:rgba(16,24,44,.62);border:1px solid rgba(148,163,210,.18);border-radius:20px;padding:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 24px 60px -30px rgba(0,0,0,.9)}
+:root[data-theme="light"] .pf4-glass{background:rgba(255,255,255,.8);border-color:rgba(30,45,90,.1)}
+.pf4-circles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:2px 0}
+.pf4-c{text-align:center}
+.pf4-ring{position:relative;width:80px;height:80px;margin:0 auto 8px}
+.pf4-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:800;letter-spacing:-.4px}
+.pf4-c>span{font-size:11.5px;color:var(--muted);font-weight:700}
+.pf4-tabs{display:flex;gap:4px;background:rgba(255,255,255,.05);border-radius:12px;padding:4px;margin-top:14px}
+:root[data-theme="light"] .pf4-tabs{background:rgba(30,45,90,.05)}
+.pf4-tabs button{flex:1;border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:800;padding:8px 0;border-radius:9px;color:var(--muted);cursor:pointer}
+.pf4-tabs button.on{background:linear-gradient(160deg,#2f6bff,#1f56e0);color:#fff;box-shadow:0 8px 20px -10px var(--primary-glow)}
+.pf4-card{margin-top:12px}
+.pf4-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.pf4-tile{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px}
+.pf4-tile b{display:block;font-size:17px;font-weight:800;letter-spacing:-.3px}
+.pf4-tile span{font-size:11.5px;color:var(--muted);font-weight:600}
+.pf4-tl{position:relative}
+.pf4-it{display:flex;gap:10px;padding:9px 0}
+.pf4-it .p{display:flex;flex-direction:column;align-items:center;flex:none;width:14px}
+.pf4-it .p i{width:9px;height:9px;border-radius:50%;background:#4b86ff;box-shadow:0 0 0 3px rgba(75,134,255,.18);margin-top:6px}
+.pf4-it .p u{flex:1;width:1px;background:rgba(148,163,210,.2);margin-top:3px}
+.pf4-it:last-child .p u{display:none}
+.pf4-it .tx{min-width:0;font-size:13px}
+.pf4-it .tx b{display:block;font-weight:700}
+.pf4-it .tx span{font-size:11.5px;color:var(--muted)}
+.pf4-it .g{margin-inline-start:auto;font-weight:800;font-size:13px;color:var(--ok);flex:none}
+@media(min-width:900px){
+ .pf4-hero{height:240px;max-width:820px;margin:0 auto}
+ .pf4-body{margin:-96px auto 0;max-width:820px}
+ .pf4-tiles{grid-template-columns:repeat(4,1fr)}
+}

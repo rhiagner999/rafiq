@@ -266,6 +266,21 @@ async function loadBoardRaw(weekly: boolean) {
   l.sort((a: any, b: any) => (b.v - a.v) || (a.uid === S.uid ? -1 : b.uid === S.uid ? 1 : (Number(b.upd) || 0) - (Number(a.upd) || 0)));
   return l.slice(0, 10).map((p: any) => Object.assign(p, { pts: p.v }));
 }
+export async function rankOf(uid: string) {
+  const ck = 'rhqb_rk_' + curYear() + '_' + uid;
+  try {
+    const o: any = (await DB.get('/players')) || {};
+    const l = Object.keys(o).map((k) => Object.assign({ uid: k }, o[k])).filter((x: any) => (x.year || 'y5') === curYear());
+    l.sort((a: any, b: any) => (Number(b.pts) || 0) - (Number(a.pts) || 0));
+    const i = l.findIndex((x: any) => x.uid === uid);
+    if (i < 0 || !l.length) return null;
+    const res = { r: i + 1, n: l.length };
+    try { localStorage.setItem(ck, JSON.stringify(res)); } catch (e) {}
+    return res;
+  } catch (e) {
+    try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); return c && c.r ? c : null; } catch (e2) { return null; }
+  }
+}
 export async function loadBoard(weekly: boolean) {
   const ck = 'rhqb_lb_' + (weekly ? 'w' : 'a') + curYear();
   try { const r = await loadBoardRaw(weekly); try { localStorage.setItem(ck, JSON.stringify(r)); } catch (e) {} return r; }
@@ -296,24 +311,70 @@ function weekBarsC(counts: number[]) {
 }
 function ringCls(on: boolean) { return on ? 'ring-on' : 'ring-off'; }
 function pfStat(label: string, val: any, icon: string, sub?: string) { return '<div class="card stat"><div class="k">' + label + '</div><div class="v">' + val + '</div>' + (sub ? '<div class="sm-row" style="margin:2px 0 0;font-weight:500;color:var(--muted)">' + sub + '</div>' : '') + '<span class="si">' + icH(icon) + '</span></div>'; }
+let PF4TAB = 'ov';
+function pf4Ring(pct: number, size: number, stroke: number, color: string) {
+  const p = Math.max(0, Math.min(100, Number(pct) || 0));
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r, off = c * (1 - p / 100);
+  const gid = 'pf4g' + color.replace(/[^a-z0-9]/gi, '');
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true">' +
+    '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + color + '"/><stop offset="1" stop-color="' + color + '" stop-opacity=".55"/></linearGradient></defs>' +
+    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="' + color + '" fill-opacity=".07"/>' +
+    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="rgba(148,163,210,.22)" stroke-width="' + stroke + '"/>' +
+    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="url(#' + gid + ')" stroke-width="' + stroke + '" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')" style="filter:drop-shadow(0 0 6px ' + color + '66)"/></svg>';
+}
+function pf4Circle(val: string, label: string, pct: number, color: string) {
+  return '<div class="pf4-c"><div class="pf4-ring">' + pf4Ring(pct, 80, 8, color) + '<b>' + val + '</b></div><span>' + label + '</span></div>';
+}
+function pf4Sess(sess: any[]) {
+  if (!sess || !sess.length) return '<div class="empty">' + tr('No sessions yet', 'لسه ما بدأتش أي جلسة') + '</div>';
+  return '<div class="pf4-tl">' + sess.map((s) => {
+    const when = s.d !== undefined ? s.d : s.date;
+    const d = new Date(Number(when) || 0);
+    const day = isNaN(d.getTime()) || !when ? '' : d.toLocaleDateString(L() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString(L() === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+    const subs = Object.keys((s && s.per) || {}).map((k) => { const t: any = SUBJECTS()[k] || METAR?.TOPICS?.[k]; return t ? (L() === 'ar' ? (t.ar || t.en) : t.en) : ''; }).filter(Boolean).slice(0, 2).join(' · ');
+    const acc = s.a !== undefined ? s.a : s.acc;
+    return '<div class="pf4-it"><div class="p"><i></i><u></u></div><div class="tx"><b>' + (s.m === 'x' || s.mode === 'exam' ? tr('Exam', 'امتحان') : tr('Review', 'مراجعة')) + (subs ? ' · ' + esc(subs) : '') + '</b><span>' + (day ? day + ' · ' : '') + nfmt(s.c) + '/' + nfmt(s.n) + '</span></div><span class="g">' + nfmt(acc) + '%</span></div>';
+  }).join('') + '</div>';
+}
 function profileView(P: any, I: any, opts: any) {
   const own = !!opts.own, yo = YEARS.find((x) => x.k === (P.year || 'y5')) || YEARS[4];
   const cm = I && I.coverM, isCv = !!cm && isVidU(cm);
   const cover = (cm && !isCv) ? 'background-image:url(' + cm + ')' : (I && I.cover ? 'background-image:url(' + I.cover + ')' : '');
-  const cvid = isCv ? '<video class="pf-cv-vid" src="' + cm + '" autoplay muted loop playsinline></video>' : '';
+  const cvid = isCv ? '<video class="pf4-cv" src="' + cm + '" autoplay muted loop playsinline></video>' : '';
   const acc = P.ans ? Math.round((100 * P.cor) / P.ans) : 0;
-  return '<div class="fade pf">' +
-    '<div class="pf-cover' + (cover || cvid ? ' has' : '') + '" style="' + cover + '">' + cvid +
-    '<div class="pf-top">' + (own ? '' : '<button class="icon-btn glass" data-go="board" aria-label="back" title="' + esc(tr('Back', 'رجوع')) + '">' + icH(L() === 'ar' ? 'arrR' : 'arrL') + '</button>') + '<span class="sp"></span>' +
-    (own && isAdminL() ? '<button class="icon-btn glass" data-act="pmedia" data-k="cover" title="'+esc(tr('Live background (admins)','باكجراوند متحرك (للمشرفين)'))+'">'+icH('film')+'</button>' : '') + (own ? '<button class="icon-btn glass" data-act="pimg" data-k="cover" title="' + esc(tr('Change background', 'تغيير الخلفية')) + '">' + icH('image') + '</button><button class="icon-btn glass" data-act="pshare" title="' + esc(tr('Share profile', 'مشاركة البروفايل')) + '">' + icH('share') + '</button><button class="icon-btn glass" data-go="settings" title="' + esc(tr('Settings', 'الإعدادات')) + '">' + icH('gear') + '</button>' : '') + '</div></div>' +
-    '<div class="pf-head"><div class="pf-av ' + ringCls(opts.online) + '">' + avatarH(P.name || '?', 'xl', undefined, I && (I.avatarM || I.avatar)) + (own ? '<button class="pf-cam" data-act="pimg" data-k="avatar" title="' + esc(tr('Change photo', 'تغيير الصورة')) + '">' + icH('camera', 'sm') + '</button>' : '') + (own && isAdminL() ? '<button class="pf-cam pf-cam-m" data-act="pmedia" data-k="avatar" title="'+esc(tr('Live photo (admins)','صورة متحركة (للمشرفين)'))+'">'+icH('film','sm')+'</button>' : '') + '</div>' +
-    '<div class="pf-id"><h1>' + esc(P.name || 'Player') + '</h1><div class="pf-chips"><span class="chip on">' + tr('Level', 'المستوى') + ' ' + nfmt(P.lvl) + '</span><span class="chip">' + esc(tr(yo.en, yo.ar)) + '</span><span class="chip ' + (opts.online ? 'okc' : '') + '">' + (opts.online ? tr('Online', 'متصل') : tr('Offline', 'غير متصل')) + '</span></div></div></div>' +
-    '<div class="grid g4 mt2">' + pfStat(tr('Points', 'النقاط'), nfmt(P.pts || 0), 'star', tr('Level', 'المستوى') + ' ' + nfmt(P.lvl)) + pfStat(tr('Accuracy', 'الدقة'), P.ans ? nfmt(acc) + '%' : '—', 'target', nfmt(P.cor || 0) + '/' + nfmt(P.ans || 0)) + pfStat(tr('Day streak', 'أيام متواصلة'), nfmt(P.streak || 0), 'flame', tr('days in a row', 'يوم ورا بعض')) + pfStat(tr('Study time', 'وقت المذاكرة'), fmtDur(P.secs), 'clock', tr('total', 'الإجمالي')) + '</div>' +
-    '<div class="grid g4 mt2">' + pfStat(tr('Questions answered', 'أسئلة محلولة'), nfmt(P.ans || 0), 'check', '') + pfStat(tr('Overall mastery', 'الإتقان العام'), P.mast == null ? '—' : nfmt(P.mast) + '%', 'trend', '') + pfStat(tr('Mistakes to review', 'أسئلة للمراجعة'), P.mis == null ? '—' : nfmt(P.mis), 'refresh', '') + pfStat(tr('Rank', 'المستوى'), nfmt(P.lvl), 'trophy', tr('based on points', 'حسب النقاط')) + '</div>' +
-    '<div class="grid g2 mt2"><div class="card"><h3>' + tr('Weekly activity', 'النشاط الأسبوعي') + '</h3>' + weekBarsC(P.wk || [0, 0, 0, 0, 0, 0, 0]) + '</div><div class="card"><h3>' + tr('Mastery by topic', 'الإتقان حسب الموضوع') + '</h3><div class="mt">' + masteryList(P.tp || {}) + '</div></div></div>' +
-    '<div class="card mt2"><h3>' + tr('Recent sessions', 'آخر الجلسات') + '</h3><div class="mt">' + sessList(P.sess) + '</div></div>' +
+  const tab = PF4TAB;
+  const tabBtn = (k: string, label: string) => '<button type="button" data-act="pftab" data-k="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + label + '</button>';
+  const body =
+    tab === 'act' ? '<div class="card pf4-card"><h3>' + tr('Mastery by topic', 'الإتقان حسب الموضوع') + '</h3><div class="mt">' + masteryList(P.tp || {}) + '</div></div>'
+      : tab === 'ses' ? '<div class="card pf4-card"><h3>' + tr('Recent sessions', 'آخر الجلسات') + '</h3>' + pf4Sess(P.sess) + '</div>'
+        : '<div class="card pf4-card"><div class="pf4-tiles">' +
+          '<div class="pf4-tile"><b>' + nfmt(P.pts || 0) + '</b><span>' + tr('Points', 'النقاط') + '</span></div>' +
+          '<div class="pf4-tile"><b>' + fmtDur(P.secs) + '</b><span>' + tr('Study time', 'وقت المذاكرة') + '</span></div>' +
+          '<div class="pf4-tile"><b>' + nfmt(P.ans || 0) + '</b><span>' + tr('Questions answered', 'أسئلة محلولة') + '</span></div>' +
+          '<div class="pf4-tile"><b>' + (P.mis == null ? '—' : nfmt(P.mis)) + '</b><span>' + tr('Mistakes to review', 'أسئلة للمراجعة') + '</span></div>' +
+          '</div></div>' +
+          '<div class="card pf4-card"><h3>' + tr('Weekly activity', 'النشاط الأسبوعي') + '</h3>' + weekBarsC(P.wk || [0, 0, 0, 0, 0, 0, 0]) + '</div>';
+  return '<div class="fade pf4">' +
+    '<div class="pf4-hero' + (cover || cvid ? ' has' : '') + '" style="' + cover + '">' + cvid +
+    '<div class="pf4-tools">' + (own ? '' : '<button class="icon-btn glass" data-go="board" aria-label="back" title="' + esc(tr('Back', 'رجوع')) + '">' + icH(L() === 'ar' ? 'arrR' : 'arrL') + '</button>') + '<span class="sp"></span>' +
+    (own && isAdminL() ? '<button class="icon-btn glass" data-act="pmedia" data-k="cover" title="' + esc(tr('Live background (admins)', 'باكجراوند متحرك (للمشرفين)')) + '">' + icH('film') + '</button>' : '') +
+    (own ? '<button class="icon-btn glass" data-act="pimg" data-k="cover" title="' + esc(tr('Change background', 'تغيير الخلفية')) + '">' + icH('image') + '</button><button class="icon-btn glass" data-act="pshare" title="' + esc(tr('Share profile', 'مشاركة البروفايل')) + '">' + icH('share') + '</button><button class="icon-btn glass" data-go="settings" title="' + esc(tr('Settings', 'الإعدادات')) + '">' + icH('gear') + '</button>' : '') +
+    '</div></div>' +
+    '<div class="pf4-body">' +
+    '<div class="pf4-who"><div class="pf4-avwrap"><div class="pf-av ' + ringCls(opts.online) + '">' + avatarH(P.name || '?', 'xl', undefined, I && (I.avatarM || I.avatar)) +
+    (own ? '<button class="pf-cam" data-act="pimg" data-k="avatar" title="' + esc(tr('Change photo', 'تغيير الصورة')) + '">' + icH('camera', 'sm') + '</button>' : '') +
+    (own && isAdminL() ? '<button class="pf-cam pf-cam-m" data-act="pmedia" data-k="avatar" title="' + esc(tr('Live photo (admins)', 'صورة متحركة (للمشرفين)')) + '">' + icH('film', 'sm') + '</button>' : '') +
+    '</div></div>' +
+    '<h1>' + esc(P.name || 'Player') + '</h1><div class="pf4-sub">' + esc(tr(yo.en, yo.ar)) + '</div>' +
+    '<div class="pf4-chips"><span class="chip on">' + tr('Level', 'المستوى') + ' ' + nfmt(P.lvl) + '</span>' + (opts.rank ? '<span class="chip' + (opts.rank.r === 1 ? ' gold' : '') + '">' + icH('trophy', 'sm') + ' ' + tr('Rank', 'المركز') + ' ' + nfmt(opts.rank.r) + ' ' + tr('of', 'من') + ' ' + nfmt(opts.rank.n) + '</span>' : '') + '<span class="chip ' + (opts.online ? 'okc' : '') + '">' + (opts.online ? tr('Online', 'متصل') : tr('Offline', 'غير متصل')) + '</span></div></div>' +
+    '<div class="pf4-glass"><div class="pf4-circles">' +
+    pf4Circle(P.ans ? nfmt(acc) + '%' : '—', tr('Accuracy', 'الدقة'), acc, '#4b86ff') +
+    pf4Circle(P.mast == null ? '—' : nfmt(P.mast) + '%', tr('Mastery', 'الإتقان'), P.mast || 0, '#38bdf8') +
+    pf4Circle(nfmt(P.streak || 0), tr('Day streak', 'السلسلة'), Math.min(100, ((P.streak || 0) / 7) * 100), '#22c55e') +
+    '</div><div class="pf4-tabs">' + tabBtn('ov', tr('Overview', 'نظرة عامة')) + tabBtn('act', tr('Activity', 'النشاط')) + tabBtn('ses', tr('Sessions', 'الجلسات')) + '</div></div>' +
+    body +
     (own ? '<div class="card mt2"><h3>' + tr('Edit profile', 'تعديل البروفايل') + '</h3><label class="f mt">' + tr('Display name', 'الاسم المعروض') + '</label><input type="text" id="pname" maxlength="20" value="' + esc(S.name) + '"><div class="li mt"><div class="t"><b>' + tr('Let classmates view my profile', 'اسمح لزمايلي بمشاهدة بروفايلي') + '</b><span>' + tr('Only students in your academic year can open it from your link or the leaderboard.', 'بس طلاب نفس سنتك الدراسية يقدروا يفتحوه من اللينك أو من المتصدرين.') + '</span></div><button class="toggle' + (S.pshare !== false ? ' on' : '') + '" data-act="pshtog" aria-label="share"></button></div><div class="row wrap mt"><button class="btn ghost sm" data-act="pimgdel" data-k="avatar">' + tr('Remove photo', 'حذف الصورة') + '</button><button class="btn ghost sm" data-act="pimgdel" data-k="cover">' + tr('Remove background', 'حذف الخلفية') + '</button></div></div>' : '') +
-    '</div>';
+    '</div></div>';
 }
 
 /* ================= ACT map ================= */
@@ -334,6 +395,7 @@ function yearModalHtml() {
 }
 ACT.mclose = (el, ctx) => ctx.modal('');
 ACT.pv = (el, ctx) => { if (el.dataset.u === S.uid) ctx.go('profile'); else ctx.go('pview', el.dataset.u); };
+ACT.pftab = (el, ctx, bump) => { PF4TAB = el.dataset.k || 'ov'; bump(); };
 ACT.pshare = async () => {
   const link = location.href.split('#')[0] + '#p=' + S.uid;
   const txt = tr('My RAFIQ profile: ', 'بروفايلي على رفيق: ') + link;
@@ -750,6 +812,8 @@ function Contact({ ctx }: { ctx: any }) {
 function Profile({ ctx }: { ctx: any }) {
   const [, bump] = useBump();
   const [P, setP] = useState<any>(null);
+  const [RK, setRK] = useState<any>(() => { try { return JSON.parse(localStorage.getItem('rhqb_rk_' + curYear() + '_' + S.uid) || 'null'); } catch (e) { return null; } });
+  useEffect(() => { let on = true; rankOf(S.uid).then((r) => { if (on && r) setRK(r); }).catch(() => {}); return () => { on = false; }; }, []);
   useEffect(() => {
     if (!METAR) METAR = ctx.meta;
     initCfg(ctx.meta);
@@ -761,7 +825,7 @@ function Profile({ ctx }: { ctx: any }) {
   }, []);
   if (!P) return <Skel />;
   const I = { avatar: S.avatar, cover: S.cover, avatarM: S.avatarM, coverM: S.coverM };
-  const html = profileView(P, I, { own: true, online: ctx.isOnlineNow() });
+  const html = profileView(P, I, { own: true, online: ctx.isOnlineNow(), rank: RK });
   return <HtmlShell ctx={ctx} html={html} bump={bump} bind={(root) => {
     const n = root.querySelector('#pname') as HTMLInputElement | null;
     if (n) n.onchange = (e: any) => { const v = e.target.value.trim().slice(0, 20); if (v.length < 2) { e.target.value = S.name; return; } S.name = v; save(); pushProfile(); syncNow(); toast(tr('Saved', 'تم الحفظ'), 1800); };
@@ -781,7 +845,8 @@ function PView({ ctx, arg }: { ctx: any; arg?: string }) {
         if ((P.year || 'y5') !== curYear()) return setSt({ deny: tr('Profiles are only visible to students in the same academic year.', 'البروفايلات ظاهرة بس لطلاب نفس السنة الدراسية.') });
         if (P.share === false) return setSt({ deny: tr('This profile is private.', 'البروفايل ده خاص.') });
         const on = pl && Number(pl.seen) > 0 && Date.now() - Number(pl.seen) < 60000;
-        setSt({ P, I: I || {}, on: !!on });
+        const rk = await rankOf(uid).catch(() => null);
+        setSt({ P, I: I || {}, on: !!on, rk });
       } catch (e: any) {
         setSt({ deny: e && e.perm ? tr("You can't view this profile. It may be private or from a different year.", 'مش مسموحلك تشوف البروفايل ده. ممكن يكون خاص أو من سنة دراسية تانية.') : tr('Could not load the profile. Check your connection.', 'تعذر تحميل البروفايل. تأكد من الاتصال.') });
       }
@@ -789,7 +854,7 @@ function PView({ ctx, arg }: { ctx: any; arg?: string }) {
   }, [arg]);
   if (st.loading) return <Skel />;
   if (st.deny) return <HtmlShell ctx={ctx} html={'<div class="fade"><button class="btn ghost sm" data-go="board">' + tr('Back', 'رجوع') + '</button><div class="card mt2 empty"><p>' + st.deny + '</p></div></div>'} bump={bump} />;
-  return <HtmlShell ctx={ctx} html={profileView(st.P, st.I, { own: false, online: st.on })} bump={bump} />;
+  return <HtmlShell ctx={ctx} html={profileView(st.P, st.I, { own: false, online: st.on, rank: st.rk })} bump={bump} />;
 }
 
 /* ================= progress tabs (srs / stats / badges / saved) ================= */
