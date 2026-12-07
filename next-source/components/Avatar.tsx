@@ -14,7 +14,7 @@ export function Avatar({ name, cls, on, img, avm }: { name: string; cls?: string
     DB.get('/pimg/' + avm + '/avatarM').then((v) => { AMC[avm] = typeof v === 'string' ? v : ''; setMedia(AMC[avm]); }).catch(() => { AMC[avm] = ''; });
   }, [avm]);
   const n = String(name || '?').trim();
-  const ini = (n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2) || '?').toUpperCase();
+  const ini = (Array.from(n.split(/\s+/).map((w) => Array.from(w)[0] || '').join('')).slice(0, 2).join('') || '?').toUpperCase();
   const h = hue(n);
   const src = (avm && media) || img || '';
   return (

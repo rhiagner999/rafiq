@@ -73,7 +73,7 @@ function glinkCard() {
 const AMC2: Record<string, string> = {};
 export function avatarH(name: string, cls?: string, on?: boolean, img?: string, avm?: string | null) {
   const n = String(name || '?').trim();
-  const ini = (n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2) || '?').toUpperCase();
+  const ini = (Array.from(n.split(/\s+/).map((w) => Array.from(w)[0] || '').join('')).slice(0, 2).join('') || '?').toUpperCase();
   const h = (function (s: string) { let x = 0; for (const ch of s) x = (x * 31 + ch.charCodeAt(0)) % 360; return x; })(n);
   const hasM = !!(avm && AMC2[avm]);
   const inner = hasM ? avmHTML(AMC2[avm]) : (img ? (isVidU(img) ? avmHTML(img) : '<img class="avi" src="' + img + '" alt="">') : ini);
