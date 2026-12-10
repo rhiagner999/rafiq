@@ -130,11 +130,12 @@ async function send(text){
   busy=true;setState('think');status(T('بيدوّر في بنك الأسئلة...','searching the question bank...'));$('#bb-send').disabled=true;
   var dots=add('bb-a','<div class="bb-dots"><i></i><i></i><i></i><small>'+T('لحظة...','one moment...')+'</small></div>');
   var tok=await token(),out='',node=null,acts=[];
-  function fin(){busy=false;$('#bb-send').disabled=false;status(T('متصل · بيجاوب من أسئلة المنصة','online · answers from the platform'));if(cur){cur.ts=Date.now();if(!cur.title){var f=hist.filter(function(m){return m.role==='user'})[0];cur.title=f?f.content.slice(0,42):''}if(hist.length&&chats.indexOf(cur)<0)chats.unshift(cur);chats.sort(function(a,b){return b.ts-a.ts});persist();renderSide()}}
+  function fin(){try{clearTimeout(abortT)}catch(e){}busy=false;$('#bb-send').disabled=false;status(T('متصل · بيجاوب من أسئلة المنصة','online · answers from the platform'));if(cur){cur.ts=Date.now();if(!cur.title){var f=hist.filter(function(m){return m.role==='user'})[0];cur.title=f?f.content.slice(0,42):''}if(hist.length&&chats.indexOf(cur)<0)chats.unshift(cur);chats.sort(function(a,b){return b.ts-a.ts});persist();renderSide()}}
   function fail(msg){dots.remove();add('bb-a err',esc(msg));setState('idle');hist.pop();fin()}
   if(!tok){return fail(T('لازم تسجل دخول بحسابك عشان تكلم بيبو.','Please sign in to your account to chat with Bebo.'))}
   try{
     ctrl=new AbortController();
+    var abortT=setTimeout(function(){try{ctrl.abort()}catch(e){}},45000);
     var ui_=ar()?'ar':'en';var ctx='';try{var R=window.__rfq;ctx='view: '+(R&&R.cur&&R.cur()&&R.cur().v||'')}catch(e){}ctx=(ctx?ctx+' · ':'')+(ar()?'هويتك: اسمك بيبو (Bebo). لو حد سألك عن اسمك أو مين انت، قول أنا بيبو، وممنوع تماما تقول بوبو':'Identity: your name is Bebo (بيبو). If asked your name or who you are, say Bebo, never Bobo.');
     var r=await fetch(EP,{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({messages:hist.slice(-12),ui:ui_,context:ctx,media:media?{kind:media.kind,mime:media.mime,data:media.data,dur:Math.round(media.dur||0)}:null})});
     if(r.status===429)return fail(T('وصلت للحد اليومي (60 رسالة). كمّل بكرة.','You reached the daily limit (60 messages). Continue tomorrow.'));
@@ -152,7 +153,7 @@ async function send(text){
     renderBlocks(ext.blocks);
     acts.slice(0,1).forEach(actCard);
     try{if(window.__bbAfterReply)window.__bbAfterReply(node,out,!!(media&&media.kind==='audio'))}catch(e){}
-  }catch(e){if(e&&e.name==='AbortError'){}else{if(node)node.remove();return fail(T('حصلت مشكلة في الاتصال.','Connection problem.'))}}
+  }catch(e){if(e&&e.name==='AbortError'){return fail(T('معلش، الرد اتأخر أكتر من اللازم. ابعت السؤال تاني وأنا معاك.','Sorry, the reply took too long. Send the question again and I am here.'))}else{if(node)node.remove();return fail(T('حصلت مشكلة في الاتصال.','Connection problem.'))}}
   fin();setTimeout(function(){if(!busy)setState('idle')},1600);
 }
 // ---- patch4: interactive blocks (quiz, flashcards, tables, openq, analysis, slash, reactions) ----
@@ -169,7 +170,7 @@ function extractBlocks(out){
     else if(m[3]!==undefined){var t=m[3].trim();if(t)blocks.push({k:'openq',d:t})}
     else if(m[4]!==undefined){try{var mm=JSON.parse(m[4]);if(mm&&mm.root&&Array.isArray(mm.branches)&&mm.branches.length&&mm.branches.every(function(b){return b&&b.t}))blocks.push({k:'mindmap',d:mm})}catch(e){}}
   }
-  var text=out.replace(re,'').replace(/\\[\\[ACT:[^\\]]*\\]\\]/g,'').trim();
+  var text=out.replace(re,'').replace(/\\[\\[ACT:[^\\]]*\\]\\]/g,'').replace(/\\[\\[(?:QUIZ|CARD|MINDMAP|OPENQ|ACT)[\\s\\S]*$/,'').trim();
   return {text:text,blocks:blocks};
 }
 function renderBlocks(blocks){
